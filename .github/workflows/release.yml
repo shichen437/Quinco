@@ -144,7 +144,9 @@ jobs:
             ditto -c -k --keepParent "${APP}" "${ASSET}.zip"
 
             # dmg 便于用户拖拽安装（自动附带 Applications 快捷方式）
+            # --skip-jenkins：CI 无 GUI 环境跳过 Finder AppleScript 美化，否则会报 -10006/-1712
             create-dmg \
+              --skip-jenkins \
               --volname "Quinco ${VERSION}" \
               --window-size 600 400 \
               --icon-size 100 \
