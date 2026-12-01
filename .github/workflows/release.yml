@@ -30,7 +30,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0 # 获取完整历史，便于自动生成 changelog
 
@@ -78,12 +78,14 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      - name: Install flutter_rust_bridge_codegen
+        shell: bash
+        # codegen 已不在 pub.dev 发布，需通过 crates.io 安装（版本与 pubspec.yaml 对齐）
+        run: cargo install flutter_rust_bridge_codegen --version 2.13.0
+
       - name: Regenerate flutter_rust_bridge bindings
         shell: bash
-        run: |
-          dart pub global activate flutter_rust_bridge_codegen 2.13.0
-          export PATH="$HOME/.pub-cache/bin:$PATH"
-          flutter_rust_bridge_codegen generate
+        run: flutter_rust_bridge_codegen generate
 
       - name: Build macOS release (arm64)
         run: |
