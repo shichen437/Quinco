@@ -1,0 +1,55 @@
+name: quinco
+description: "A new Flutter project."
+publish_to: "none"
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  path_provider: ^2.1.5
+  file_picker: ^10.3.10
+  archive: ^4.0.9
+  path: ^1.9.0
+  crypto: ^3.0.6
+  provider: ^6.0.5
+  http: ^1.2.0
+  rust_lib_quinco:
+    path: rust_builder
+  flutter_rust_bridge: 2.13.0
+  flutter_lucide: ^1.72.0
+  appflowy_editor: ^6.2.0
+  flutter_math_fork: ^0.7.4
+  shadcn_flutter: ^0.0.55
+  emoji_picker_flutter: ^4.5.4
+  url_launcher: ^6.3.3
+  highlight: ^0.7.0
+  flutter_highlight: ^0.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+
+dependency_overrides:
+  appflowy_editor:
+    path: third_party/appflowy_editor
+
+flutter:
+  uses-material-design: true
+
+flutter_launcher_icons:
+  macos:
+    generate: true
+    image_path: "assets/icon/app-icon.png"

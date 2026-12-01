@@ -1,0 +1,33 @@
+[tools]
+flutter = "3.50.0"
+rust = "stable"
+
+[tasks.icons]
+description = "Regenerate macOS app icons with flutter_launcher_icons"
+run = """
+dart run flutter_launcher_icons
+"""
+
+[tasks.dev-c]
+description = "Clean, generate FRB bindings, regenerate icons, and run macOS app"
+depends = ["icons"]
+run = """
+flutter clean
+flutter_rust_bridge_codegen generate
+flutter run -d macos
+"""
+
+[tasks.dev-g]
+description = "Generate FRB bindings, regenerate icons, and run macOS app"
+depends = ["icons"]
+run = """
+flutter_rust_bridge_codegen generate
+flutter run -d macos
+"""
+
+[tasks.dev]
+description = "Regenerate icons and run macOS app"
+depends = ["icons"]
+run = """
+flutter run -d macos
+"""

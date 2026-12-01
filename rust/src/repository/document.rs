@@ -1,0 +1,554 @@
+use std::collections::HashSet;
+
+use rusqlite::{params_from_iter, Connection, MappedRows, OptionalExtension, Row};
+
+use crate::common::error::AppResult;
+use crate::common::now;
+use crate::domain::document::{Document, DocumentContent, DocumentPage};
+use crate::domain::graph::{GraphData, GraphEdge, GraphNode};
+use crate::domain::tag::Tag;
+use crate::repository::workspace::resolve_wid;
+
+const COLUMNS: &str =
+    "id, wid, title, emoji, type, is_favorite, is_lock, is_delete, deleted_at, created_at, updated_at";
+const COLUMNS_PREFIXED: &str = "d.id, d.wid, d.title, d.emoji, d.type, d.is_favorite, d.is_lock, \
+     d.is_delete, d.deleted_at, d.created_at, d.updated_at";
+fn map_row(row: &Row<'_>) -> rusqlite::Result<Document> {
+    Ok(Document {
+        id: row.get(0)?,
+        wid: row.get(1)?,
+        title: row.get(2)?,
+        emoji: row.get(3)?,
+        kind: row.get(4)?,
+        is_favorite: row.get(5)?,
+        is_lock: row.get(6)?,
+        is_delete: row.get(7)?,
+        deleted_at: row.get(8)?,
+        created_at: row.get(9)?,
+        updated_at: row.get(10)?,
+    })
+}
+
+fn map_tag_row(row: &Row<'_>) -> rusqlite::Result<Tag> {
+    Ok(Tag {
+        id: row.get(0)?,
+        wid: row.get(1)?,
+        name: row.get(2)?,
+        color: row.get(3)?,
+        created_at: row.get(4)?,
+        updated_at: row.get(5)?,
+    })
+}
+
+fn collect_documents<F>(rows: MappedRows<'_, F>) -> AppResult<Vec<Document>>
+where
+    F: FnMut(&Row<'_>) -> rusqlite::Result<Document>,
+{
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn list(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>> {
+    let wid = resolve_wid(conn, wid)?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0
+         ORDER BY COALESCE(updated_at, created_at) DESC, id DESC"
+    ))?;
+    let rows = stmt.query_map([wid], map_row)?;
+    collect_documents(rows)
+}
+
+fn count_by_deleted(conn: &Connection, wid: i64, is_delete: bool) -> AppResult<i64> {
+    let flag = if is_delete { 1 } else { 0 };
+    let count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM note_documents WHERE wid = ?1 AND is_delete = ?2",
+        rusqlite::params![wid, flag],
+        |row| row.get(0),
+    )?;
+    Ok(count)
+}
+
+pub fn list_page(
+    conn: &Connection,
+    wid: Option<i64>,
+    offset: i64,
+    limit: i64,
+) -> AppResult<DocumentPage> {
+    let wid = resolve_wid(conn, wid)?;
+    let total = count_by_deleted(conn, wid, false)?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0
+         ORDER BY COALESCE(updated_at, created_at) DESC, id DESC
+         LIMIT ?2 OFFSET ?3"
+    ))?;
+    let rows = stmt.query_map(rusqlite::params![wid, limit, offset], map_row)?;
+    Ok(DocumentPage {
+        items: collect_documents(rows)?,
+        total,
+    })
+}
+
+pub fn favorites(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>> {
+    let wid = resolve_wid(conn, wid)?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0 AND is_favorite = 1
+         ORDER BY COALESCE(updated_at, created_at) DESC, id DESC"
+    ))?;
+    let rows = stmt.query_map([wid], map_row)?;
+    collect_documents(rows)
+}
+
+pub fn trash(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>> {
+    let wid = resolve_wid(conn, wid)?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM note_documents
+         WHERE wid = ?1 AND is_delete = 1
+         ORDER BY deleted_at DESC, id DESC"
+    ))?;
+    let rows = stmt.query_map([wid], map_row)?;
+    collect_documents(rows)
+}
+
+pub fn trash_page(
+    conn: &Connection,
+    wid: Option<i64>,
+    offset: i64,
+    limit: i64,
+) -> AppResult<DocumentPage> {
+    let wid = resolve_wid(conn, wid)?;
+    let total = count_by_deleted(conn, wid, true)?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM note_documents
+         WHERE wid = ?1 AND is_delete = 1
+         ORDER BY deleted_at DESC, id DESC
+         LIMIT ?2 OFFSET ?3"
+    ))?;
+    let rows = stmt.query_map(rusqlite::params![wid, limit, offset], map_row)?;
+    Ok(DocumentPage {
+        items: collect_documents(rows)?,
+        total,
+    })
+}
+
+pub fn find(conn: &Connection, id: &str) -> AppResult<Option<Document>> {
+    conn.query_row(
+        &format!("SELECT {COLUMNS} FROM note_documents WHERE id = ?1"),
+        [id],
+        map_row,
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+pub fn get(conn: &Connection, id: &str) -> AppResult<Document> {
+    find(conn, id)?
+        .ok_or_else(|| crate::common::error::AppError::not_found(format!("文档 {id} 不存在")))
+}
+
+pub fn insert(
+    conn: &Connection,
+    wid: i64,
+    title: Option<&str>,
+    emoji: Option<&str>,
+) -> AppResult<String> {
+    let id = uuid::Uuid::new_v4().to_string();
+    conn.execute(
+        "INSERT INTO note_documents
+            (id, wid, title, emoji, type, is_favorite, is_lock, is_delete, created_at)
+         VALUES (?1, ?2, ?3, ?4, 0, 0, 0, 0, ?5)",
+        rusqlite::params![id, wid, title, emoji, now()],
+    )?;
+    Ok(id)
+}
+
+pub fn set_title(conn: &Connection, id: &str, title: Option<&str>) -> AppResult<()> {
+    conn.execute(
+        "UPDATE note_documents SET title = ?1, updated_at = ?2 WHERE id = ?3",
+        rusqlite::params![title, now(), id],
+    )?;
+    Ok(())
+}
+
+pub fn set_emoji(conn: &Connection, id: &str, emoji: Option<&str>) -> AppResult<()> {
+    conn.execute(
+        "UPDATE note_documents SET emoji = ?1, updated_at = ?2 WHERE id = ?3",
+        rusqlite::params![emoji, now(), id],
+    )?;
+    Ok(())
+}
+
+pub fn set_favorite(conn: &Connection, id: &str, value: bool) -> AppResult<()> {
+    conn.execute(
+        "UPDATE note_documents SET is_favorite = ?1, updated_at = ?2 WHERE id = ?3",
+        rusqlite::params![value, now(), id],
+    )?;
+    Ok(())
+}
+
+pub fn set_lock(conn: &Connection, id: &str, value: bool) -> AppResult<()> {
+    conn.execute(
+        "UPDATE note_documents SET is_lock = ?1, updated_at = ?2 WHERE id = ?3",
+        rusqlite::params![value, now(), id],
+    )?;
+    Ok(())
+}
+
+pub fn move_to_trash(conn: &Connection, id: &str) -> AppResult<()> {
+    conn.execute(
+        "UPDATE note_documents SET is_delete = 1, deleted_at = ?1, updated_at = ?1 WHERE id = ?2",
+        rusqlite::params![now(), id],
+    )?;
+    Ok(())
+}
+
+pub fn restore(conn: &Connection, id: &str) -> AppResult<()> {
+    conn.execute(
+        "UPDATE note_documents SET is_delete = 0, deleted_at = NULL, updated_at = ?1 WHERE id = ?2",
+        rusqlite::params![now(), id],
+    )?;
+    Ok(())
+}
+
+pub fn content(conn: &Connection, doc_id: &str) -> AppResult<Option<DocumentContent>> {
+    conn.query_row(
+        "SELECT doc_id, content, plain_text FROM note_documents_ext WHERE doc_id = ?1",
+        [doc_id],
+        |row| {
+            Ok(DocumentContent {
+                doc_id: row.get(0)?,
+                content: row.get(1)?,
+                plain_text: row.get(2)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+pub fn set_content(
+    conn: &Connection,
+    doc_id: &str,
+    content: &str,
+    plain_text: Option<&str>,
+) -> AppResult<()> {
+    let timestamp = now();
+    let targets = parse_doc_ref_targets(content);
+
+    let tx = conn.unchecked_transaction()?;
+    tx.execute(
+        "INSERT INTO note_documents_ext (doc_id, content, plain_text, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?4)
+         ON CONFLICT(doc_id) DO UPDATE SET
+            content = excluded.content,
+            plain_text = COALESCE(excluded.plain_text, note_documents_ext.plain_text),
+            updated_at = excluded.updated_at",
+        rusqlite::params![doc_id, content, plain_text, timestamp],
+    )?;
+    tx.execute(
+        "UPDATE note_documents SET updated_at = ?1 WHERE id = ?2",
+        rusqlite::params![timestamp, doc_id],
+    )?;
+    sync_links(&tx, doc_id, &targets, &timestamp)?;
+    tx.commit()?;
+    Ok(())
+}
+
+fn sync_links(
+    conn: &Connection,
+    source_doc_id: &str,
+    targets: &[String],
+    timestamp: &str,
+) -> AppResult<()> {
+    conn.execute(
+        "DELETE FROM note_documents_link WHERE source_doc_id = ?1",
+        [source_doc_id],
+    )?;
+    for target in targets {
+        conn.execute(
+            "INSERT INTO note_documents_link (source_doc_id, target_doc_id, created_at)
+             VALUES (?1, ?2, ?3)",
+            rusqlite::params![source_doc_id, target, timestamp],
+        )?;
+    }
+    Ok(())
+}
+
+pub fn parse_doc_ref_targets(content: &str) -> Vec<String> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(content) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    collect_doc_ref_targets(&value, &mut out, &mut seen);
+    out
+}
+
+fn collect_doc_ref_targets(
+    value: &serde_json::Value,
+    out: &mut Vec<String>,
+    seen: &mut HashSet<String>,
+) {
+    match value {
+        serde_json::Value::Object(map) => {
+            if map.get("type").and_then(|v| v.as_str()) == Some("doc_ref") {
+                if let Some(id) = map
+                    .get("data")
+                    .and_then(|data| data.get("doc_id"))
+                    .and_then(|v| v.as_str())
+                {
+                    let id = id.trim();
+                    if !id.is_empty() && seen.insert(id.to_string()) {
+                        out.push(id.to_string());
+                    }
+                }
+            }
+            for value in map.values() {
+                collect_doc_ref_targets(value, out, seen);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect_doc_ref_targets(item, out, seen);
+            }
+        }
+        _ => {}
+    }
+}
+
+pub fn tags(conn: &Connection, doc_id: &str) -> AppResult<Vec<Tag>> {
+    let mut stmt = conn.prepare(
+        "SELECT t.id, t.wid, t.name, t.color, t.created_at, t.updated_at
+         FROM note_tags t
+         JOIN note_tags_link l ON l.tag_id = t.id
+         WHERE l.doc_id = ?1
+         ORDER BY t.id ASC",
+    )?;
+    let rows = stmt.query_map([doc_id], map_tag_row)?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn remove_tag_link(conn: &Connection, doc_id: &str, tag_id: i64) -> AppResult<()> {
+    conn.execute(
+        "DELETE FROM note_tags_link WHERE doc_id = ?1 AND tag_id = ?2",
+        rusqlite::params![doc_id, tag_id],
+    )?;
+    Ok(())
+}
+
+pub fn backlinks(conn: &Connection, doc_id: &str) -> AppResult<Vec<Document>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS_PREFIXED} FROM note_documents d
+         JOIN note_documents_link l ON l.source_doc_id = d.id
+         WHERE l.target_doc_id = ?1 AND d.is_delete = 0
+         ORDER BY COALESCE(d.updated_at, d.created_at) DESC, d.id DESC"
+    ))?;
+    let rows = stmt.query_map([doc_id], map_row)?;
+    collect_documents(rows)
+}
+
+pub fn graph(conn: &Connection, wid: Option<i64>) -> AppResult<GraphData> {
+    let wid = resolve_wid(conn, wid)?;
+
+    let nodes = {
+        let mut stmt = conn.prepare(
+            "SELECT id, title, emoji, is_favorite, is_lock FROM note_documents
+             WHERE wid = ?1 AND is_delete = 0
+             ORDER BY id ASC",
+        )?;
+        let rows = stmt.query_map([wid], |row| {
+            Ok(GraphNode {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                emoji: row.get(2)?,
+                is_favorite: row.get(3)?,
+                is_lock: row.get(4)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        out
+    };
+
+    let edges = {
+        let mut stmt = conn.prepare(
+            "SELECT source_doc_id, target_doc_id FROM note_documents_link
+             WHERE source_doc_id IN (
+                 SELECT id FROM note_documents WHERE wid = ?1 AND is_delete = 0
+             )",
+        )?;
+        let rows = stmt.query_map([wid], |row| {
+            Ok(GraphEdge {
+                source: row.get(0)?,
+                target: row.get(1)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        out
+    };
+
+    Ok(GraphData { nodes, edges })
+}
+
+pub fn ids_by_wid(conn: &Connection, wid: i64) -> AppResult<Vec<String>> {
+    let mut stmt = conn.prepare("SELECT id FROM note_documents WHERE wid = ?1")?;
+    let rows = stmt.query_map([wid], |row| row.get::<_, String>(0))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn ids_trashed_by_wid(conn: &Connection, wid: i64) -> AppResult<Vec<String>> {
+    let mut stmt =
+        conn.prepare("SELECT id FROM note_documents WHERE wid = ?1 AND is_delete = 1")?;
+    let rows = stmt.query_map([wid], |row| row.get::<_, String>(0))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn delete_many_cascade(conn: &Connection, doc_ids: &[String]) -> AppResult<()> {
+    if doc_ids.is_empty() {
+        return Ok(());
+    }
+    let placeholders = placeholders(doc_ids.len());
+    let params: Vec<&str> = doc_ids.iter().map(|id| id.as_str()).collect();
+    let iter = || params.iter().copied();
+
+    conn.execute(
+        &format!("DELETE FROM note_tags_link WHERE doc_id IN ({placeholders})"),
+        params_from_iter(iter()),
+    )?;
+    conn.execute(
+        &format!(
+            "DELETE FROM note_documents_link
+             WHERE source_doc_id IN ({placeholders}) OR target_doc_id IN ({placeholders})"
+        ),
+        params_from_iter(iter().chain(iter())),
+    )?;
+    conn.execute(
+        &format!("DELETE FROM note_document_versions WHERE doc_id IN ({placeholders})"),
+        params_from_iter(iter()),
+    )?;
+    conn.execute(
+        &format!("DELETE FROM note_documents_ext WHERE doc_id IN ({placeholders})"),
+        params_from_iter(iter()),
+    )?;
+    conn.execute(
+        &format!("DELETE FROM note_documents WHERE id IN ({placeholders})"),
+        params_from_iter(iter()),
+    )?;
+    Ok(())
+}
+
+fn placeholders(n: usize) -> String {
+    std::iter::repeat_n("?", n).collect::<Vec<_>>().join(",")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::migration;
+
+    fn memory_conn() -> Connection {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migration::migrate(&mut conn).unwrap();
+        conn
+    }
+
+    fn link_targets(conn: &Connection, source_doc_id: &str) -> Vec<String> {
+        let mut stmt = conn
+            .prepare("SELECT target_doc_id FROM note_documents_link WHERE source_doc_id = ?1 ORDER BY id ASC")
+            .unwrap();
+        let rows = stmt
+            .query_map([source_doc_id], |row| row.get::<_, String>(0))
+            .unwrap();
+        rows.map(|row| row.unwrap()).collect()
+    }
+
+    #[test]
+    fn parse_doc_ref_targets_collects_and_dedups() {
+        let json = r#"{
+            "document": {
+                "type": "page",
+                "children": [
+                    {"type": "doc_ref", "data": {"doc_id": "a"}},
+                    {"type": "paragraph", "data": {"delta": []}, "children": [
+                        {"type": "doc_ref", "data": {"doc_id": "b"}}
+                    ]},
+                    {"type": "doc_ref", "data": {"doc_id": "a"}},
+                    {"type": "doc_ref", "data": {"doc_id": "   "}},
+                    {"type": "doc_ref", "data": {}},
+                    {"type": "paragraph", "data": {"delta": []}}
+                ]
+            }
+        }"#;
+        assert_eq!(
+            parse_doc_ref_targets(json),
+            vec!["a".to_string(), "b".to_string()]
+        );
+    }
+
+    #[test]
+    fn parse_doc_ref_targets_handles_invalid_input() {
+        assert!(parse_doc_ref_targets("").is_empty());
+        assert!(parse_doc_ref_targets("not json").is_empty());
+        assert!(parse_doc_ref_targets("[]").is_empty());
+        assert!(parse_doc_ref_targets(r#"{"document":{}}"#).is_empty());
+    }
+
+    #[test]
+    fn set_content_syncs_links_and_is_idempotent() {
+        let conn = memory_conn();
+        let wid = crate::repository::workspace::insert(&conn, "测试空间", true).unwrap();
+        let source = insert(&conn, wid, Some("源文档"), None).unwrap();
+        let target_a = insert(&conn, wid, Some("目标 A"), None).unwrap();
+        let target_b = insert(&conn, wid, Some("目标 B"), None).unwrap();
+
+        let content = format!(
+            r#"{{"document":{{"type":"page","children":[
+                {{"type":"doc_ref","data":{{"doc_id":"{target_a}"}}}},
+                {{"type":"doc_ref","data":{{"doc_id":"{target_b}"}}}},
+                {{"type":"doc_ref","data":{{"doc_id":"{target_a}"}}}}
+            ]}}}}"#
+        );
+
+        set_content(&conn, &source, &content, Some("正文")).unwrap();
+        assert_eq!(
+            link_targets(&conn, &source),
+            vec![target_a.clone(), target_b.clone()]
+        );
+
+        set_content(&conn, &source, &content, Some("正文")).unwrap();
+        assert_eq!(
+            link_targets(&conn, &source),
+            vec![target_a.clone(), target_b.clone()]
+        );
+
+        let content_after = format!(
+            r#"{{"document":{{"type":"page","children":[
+                {{"type":"doc_ref","data":{{"doc_id":"{target_b}"}}}}
+            ]}}}}"#
+        );
+        set_content(&conn, &source, &content_after, None).unwrap();
+        assert_eq!(link_targets(&conn, &source), vec![target_b.clone()]);
+    }
+}

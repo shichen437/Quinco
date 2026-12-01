@@ -1,0 +1,635 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:quinco/src/errors/app_failure.dart';
+import 'package:quinco/src/extensions/document_extensions.dart';
+import 'package:quinco/src/l10n/app_localizations.dart';
+import 'package:quinco/src/models/nav_destination.dart';
+import 'package:quinco/src/repositories/repositories.dart';
+import 'package:quinco/src/rust/domain/document.dart';
+import 'package:quinco/src/rust/domain/tag.dart';
+import 'package:quinco/src/services/app_logger.dart';
+import 'package:quinco/src/state/app_controller.dart';
+import 'package:quinco/src/state/navigation_history.dart';
+import 'package:quinco/src/state/settings_controller.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart'
+    hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
+
+import '../services/navigation_store.dart';
+import '../widgets/confirm_dialog.dart';
+import '../widgets/document_actions_fab.dart';
+import '../widgets/document_history_panel.dart';
+import '../widgets/error_toast.dart';
+import '../widgets/search_panel.dart';
+import '../widgets/settings_dialog.dart';
+import '../widgets/sidebar.dart';
+import '../widgets/top_bar.dart';
+import '../widgets/workspace_theme.dart';
+import 'document_editor_page.dart';
+import 'document_list_page.dart';
+import 'documents_page.dart';
+import 'graph_page.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({
+    super.key,
+    required this.settings,
+    this.controller,
+    this.loadTags,
+    this.loadDocument,
+    this.navigationStore,
+  });
+
+  final SettingsController settings;
+
+  final AppController? controller;
+
+  final Future<List<Tag>> Function(int? wid)? loadTags;
+
+  final Future<Document> Function(String id)? loadDocument;
+
+  final NavigationStore? navigationStore;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  AppLocalizations get _l10n =>
+      AppLocalizations.instance ?? const AppLocalizationsZh();
+
+  late final AppController _controller = widget.controller ?? AppController();
+
+  bool _ownsController = false;
+
+  late final NavigationStore _navigationStore =
+      widget.navigationStore ?? const NavigationStore();
+
+  final NavigationHistory _history = NavigationHistory();
+
+  bool _sidebarExpanded = true;
+  NavDestination _destination = NavDestination.documents;
+
+  Document? _editorDocument;
+
+  int _editorReloadToken = 0;
+
+  String? _createError;
+
+  Tag? _selectedSidebarTag;
+
+  int? _lastWorkspaceId;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = widget.controller == null;
+    _controller.addListener(_onControllerChanged);
+    _initialize();
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerChanged);
+    if (_ownsController) _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initialize() async {
+    await _controller.load();
+    if (!mounted) return;
+    await _restoreLastPage();
+  }
+
+  void _onControllerChanged() {
+    final wid = _controller.currentWorkspaceId;
+    if (wid == _lastWorkspaceId) return;
+    _lastWorkspaceId = wid;
+    if (!mounted) return;
+    setState(() {
+      final doc = _editorDocument;
+      if (doc != null && doc.wid != wid) {
+        _editorDocument = null;
+      }
+      _resetHistory();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        return Container(
+          color: theme.colorScheme.background,
+          child: WorkspaceColorBackground(
+            colorId: _controller.current?.color,
+            brightness: theme.colorScheme.brightness,
+            vertical: true,
+            child: Column(
+              children: [
+                TopBar(
+                  expanded: _sidebarExpanded,
+                  onToggleSidebar: () =>
+                      setState(() => _sidebarExpanded = !_sidebarExpanded),
+                  workspace: _controller.current,
+                  section: _sectionTitle,
+                  onWorkspaceTap: _openSearchPanel,
+                  canGoBack: _history.canGoBack,
+                  canGoForward: _history.canGoForward,
+                  onGoBack: _goBack,
+                  onGoForward: _goForward,
+                ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        width: _sidebarExpanded ? 248 : 0,
+                        child: ClipRect(
+                          child: OverflowBox(
+                            alignment: Alignment.centerLeft,
+                            minWidth: 0,
+                            maxWidth: 248,
+                            child: SizedBox(
+                              width: 248,
+                              child: Sidebar(
+                                controller: _controller,
+                                selected: _destination,
+                                onSelect: _onSelect,
+                                onOpenFavorite: _openDocument,
+                                loadTags: widget.loadTags ?? _loadTags,
+                                onSelectTag: _openSidebarTag,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: AnimatedPadding(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          padding: EdgeInsets.only(
+                            left: _sidebarExpanded ? 0 : TopBar.contentGap,
+                            right: TopBar.contentGap,
+                            bottom: TopBar.contentGap,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(theme.radiusXl),
+                            child: Container(
+                              width: double.infinity,
+                              height: double.infinity,
+                              color: theme.colorScheme.card,
+                              child: _buildContent(theme),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<List<Tag>> _loadTags(int? wid) =>
+      Repositories.frb.tag.list(wid: wid);
+
+  Future<Document> _loadDocumentFromRepository(String id) =>
+      Repositories.frb.document.get(id);
+
+  void _openSearchPanel() {
+    showSearchPanel(
+      context,
+      wid: _controller.currentWorkspaceId,
+      onCreateDocument: _createDocument,
+      onOpenTrash: () => _navigateTo(
+        const NavEntry(destination: NavDestination.trash),
+      ),
+      onOpenDocument: _openDocument,
+    );
+  }
+
+  Future<void> _createDocument() async {
+    setState(() => _createError = null);
+    try {
+      final doc = await Repositories.frb.document.init(
+        wid: _controller.currentWorkspaceId,
+      );
+      if (!mounted) return;
+      _navigateTo(
+        NavEntry(destination: _destination, documentId: doc.id),
+        doc: doc,
+      );
+    } catch (e) {
+      log.error('创建文档', tag: 'HomePage', error: e);
+      if (!mounted) return;
+      setState(
+        () => _createError = _l10n.createDocumentFailed(
+          describeError(e, _l10n),
+        ),
+      );
+    }
+  }
+
+  void _onSelect(NavDestination destination) {
+    if (destination == NavDestination.create) {
+      _createDocument();
+      return;
+    }
+    if (destination == NavDestination.settings) {
+      showSettingsDialog(context, widget.settings, app: _controller);
+      return;
+    }
+    _navigateTo(NavEntry(destination: destination));
+  }
+
+  void _openSidebarTag(Tag tag) {
+    _navigateTo(
+      NavEntry(destination: NavDestination.documents, tagId: tag.id),
+      tag: tag,
+    );
+  }
+
+  Future<void> _openDocument(Document doc) => _openDocumentById(doc.id);
+
+  Future<void> _openDocumentById(String id) => _loadDocument(id).then((
+    latest,
+  ) {
+    if (latest == null || !mounted) return;
+    _navigateTo(
+      NavEntry(destination: _destination, documentId: latest.id),
+      doc: latest,
+    );
+  });
+
+  Future<Document?> _loadDocument(String id) async {
+    try {
+      return await (widget.loadDocument ?? _loadDocumentFromRepository)(id);
+    } catch (e) {
+      log.warn('读取文档 $id', tag: 'HomePage', error: e);
+      return null;
+    }
+  }
+
+  void _onEditorTitleChanged(String title) {
+    final doc = _editorDocument;
+    if (doc == null) return;
+    setState(() {
+      _editorDocument = doc.copyWith(title: title.isEmpty ? null : title);
+    });
+  }
+
+  Future<void> _toggleFavorite() async {
+    final doc = _editorDocument;
+    if (doc == null) return;
+    final target = !doc.isFavorite;
+    try {
+      await Repositories.frb.document.setFavorite(
+        id: doc.id,
+        favorite: target,
+      );
+    } catch (e) {
+      log.error('收藏文档', tag: 'HomePage', error: e);
+      _showActionError(
+        _l10n.favoriteFailed(describeError(e, _l10n)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _editorDocument = doc.copyWith(isFavorite: target));
+  }
+
+  Future<void> _toggleLock() async {
+    final doc = _editorDocument;
+    if (doc == null) return;
+    final target = !doc.isLock;
+    try {
+      await Repositories.frb.document.setLock(id: doc.id, lock: target);
+    } catch (e) {
+      log.error('锁定文档', tag: 'HomePage', error: e);
+      _showActionError(
+        target
+            ? _l10n.lockFailed(describeError(e, _l10n))
+            : _l10n.unlockFailed(describeError(e, _l10n)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _editorDocument = doc.copyWith(isLock: target));
+  }
+
+  Future<void> _moveEditorDocumentToTrash() async {
+    final doc = _editorDocument;
+    if (doc == null) return;
+    final l10n = AppLocalizations.of(context);
+    final title = (doc.title == null || doc.title!.isEmpty)
+        ? l10n.untitled
+        : doc.title!;
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.moveToTrash,
+      message: l10n.moveToTrashMessage(title),
+      confirmLabel: l10n.moveToTrash,
+      destructive: true,
+      onConfirm: () => Repositories.frb.document.moveToTrash(doc.id),
+    );
+    if (!ok || !mounted) return;
+    _navigateTo(NavEntry(destination: _destination));
+  }
+
+  void _showDocumentHistory(Document document) {
+    if (!mounted) return;
+    showDocumentHistoryPanel(
+      context,
+      document: document,
+      repository: Repositories.frb.document,
+      onRestored: () => setState(() => _editorReloadToken += 1),
+    );
+  }
+
+  void _showActionError(String message) {
+    if (!mounted) return;
+    showErrorToast(context, message);
+  }
+
+  NavEntry get _currentEntry => NavEntry(
+    destination: _destination,
+    documentId: _editorDocument?.id,
+    tagId: _selectedSidebarTag?.id,
+  );
+
+  void _navigateTo(NavEntry entry, {Tag? tag, Document? doc}) {
+    setState(() {
+      _destination = entry.destination;
+      _editorDocument = doc;
+      if (doc == null && entry.destination == NavDestination.documents) {
+        _selectedSidebarTag = tag;
+      }
+      _createError = null;
+    });
+    _pushEntry(entry);
+  }
+
+  void _pushEntry(NavEntry entry) {
+    _history.push(entry);
+    _persistCurrentPage();
+  }
+
+  void _resetHistory() {
+    _history.reset(_currentEntry);
+    _persistCurrentPage();
+  }
+
+  void _goBack() => _goToHistoryIndex(_history.index - 1);
+
+  void _goForward() => _goToHistoryIndex(_history.index + 1);
+
+  Future<void> _goToHistoryIndex(int index) async {
+    final target = _history.goTo(index);
+    if (target == null) return;
+    final baseIndex = index;
+
+    Document? doc;
+    final docId = target.documentId;
+    if (docId != null) {
+      doc = await _loadDocument(docId);
+      if (doc == null) return;
+    }
+    Tag? tag;
+    final tagId = target.tagId;
+    if (doc == null && tagId != null) {
+      tag = await _findTag(tagId);
+    }
+    if (!mounted || _history.index != baseIndex) return;
+    setState(() {
+      _destination = target.destination;
+      _editorDocument = doc;
+      if (doc == null && target.destination == NavDestination.documents) {
+        _selectedSidebarTag = tag;
+      }
+      _createError = null;
+    });
+    _persistCurrentPage();
+  }
+
+  Future<Tag?> _findTag(int tagId) async {
+    try {
+      final tags = await (widget.loadTags ?? _loadTags)(
+        _controller.currentWorkspaceId,
+      );
+      for (final tag in tags) {
+        if (tag.id == tagId) return tag;
+      }
+    } catch (e) {
+      log.warn('查找标签 $tagId', tag: 'HomePage', error: e);
+    }
+    return null;
+  }
+
+  void _persistCurrentPage() {
+    final wid = _controller.currentWorkspaceId;
+    if (wid == null) return;
+    final entry = _currentEntry;
+    if (!_destinationExists(entry.destination)) return;
+    _navigationStore.save(
+      NavSnapshot(
+        workspaceId: wid,
+        destination: entry.destination.name,
+        documentId: entry.documentId,
+        tagId: entry.tagId,
+      ),
+    );
+  }
+
+  bool _destinationExists(NavDestination destination) {
+    for (final value in NavDestination.values) {
+      if (value == destination) return true;
+    }
+    return false;
+  }
+
+  Future<void> _restoreLastPage() async {
+    final snapshot = await _navigationStore.load();
+    if (!mounted || snapshot == null) return;
+    final destination = _parseDestination(snapshot.destination);
+    if (destination == null) return;
+
+    if (snapshot.workspaceId != _controller.currentWorkspaceId) {
+      final exists = _controller.workspaces.any(
+        (w) => w.id == snapshot.workspaceId,
+      );
+      if (!exists) return;
+      try {
+        await _controller.switchTo(snapshot.workspaceId);
+      } catch (e) {
+        log.error('恢复上次工作空间', tag: 'HomePage', error: e);
+        return;
+      }
+      if (!mounted) return;
+    }
+
+    Document? doc;
+    final docId = snapshot.documentId;
+    if (docId != null) {
+      doc = await _loadDocument(docId);
+      if (!mounted) return;
+    }
+
+    Tag? tag;
+    final tagId = snapshot.tagId;
+    if (doc == null && tagId != null) {
+      tag = await _findTag(tagId);
+      if (!mounted) return;
+    }
+
+    setState(() {
+      _destination = destination;
+      _editorDocument = doc;
+      if (doc == null && destination == NavDestination.documents) {
+        _selectedSidebarTag = tag;
+      }
+      _createError = null;
+      _history.reset(_currentEntry);
+    });
+    _persistCurrentPage();
+  }
+
+  NavDestination? _parseDestination(String name) {
+    for (final value in NavDestination.values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  Widget _buildContent(ThemeData theme) {
+    final l10n = AppLocalizations.of(context);
+    final error = _createError ?? _controller.error;
+    if (error != null) {
+      return Center(
+        child: Text(
+          error,
+          style: TextStyle(fontSize: 13, color: theme.colorScheme.destructive),
+        ),
+      );
+    }
+    final editorDocument = _editorDocument;
+    if (editorDocument != null) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: DocumentEditorPage(
+              key: ValueKey(
+                'editor-${editorDocument.id}-$_editorReloadToken',
+              ),
+              document: editorDocument,
+              onTitleChanged: _onEditorTitleChanged,
+              onOpenDocument: _openDocumentById,
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: DocumentActionsFab(
+                document: editorDocument,
+                onToggleFavorite: _toggleFavorite,
+                onToggleLock: _toggleLock,
+                onMoveToTrash: _moveEditorDocumentToTrash,
+                onShowHistory: () => _showDocumentHistory(editorDocument),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    switch (_destination) {
+      case NavDestination.documents:
+        final selectedTag = _selectedSidebarTag;
+        final effectiveTag = selectedTag != null &&
+                selectedTag.wid == _controller.currentWorkspaceId
+            ? selectedTag
+            : null;
+        return DocumentsPage(
+          key: ValueKey('documents:${effectiveTag?.id ?? "all"}'),
+          wid: _controller.currentWorkspaceId,
+          onOpenDocument: _openDocument,
+          initialSelectedTag: effectiveTag,
+          loadTags: widget.loadTags,
+        );
+      case NavDestination.trash:
+        final currentWid = _controller.currentWorkspaceId;
+        return DocumentListPage(
+          key: const ValueKey('trash'),
+          title: l10n.trash,
+          wid: _controller.currentWorkspaceId,
+          emptyText: l10n.trashEmpty,
+          showDeletedAt: true,
+          showFavorite: false,
+          onRestore: (document) =>
+              Repositories.frb.document.restore(document.id),
+          onDeleteForever: (document) =>
+              Repositories.frb.document.delete(document.id),
+          onEmptyTrash: currentWid == null
+              ? null
+              : () => Repositories.frb.document.emptyTrash(wid: currentWid),
+          loadPage: (wid, offset, limit) => Repositories.frb.document.trashPage(
+            wid: wid,
+            offset: offset,
+            limit: limit,
+          ),
+        );
+      case NavDestination.graph:
+        return GraphPage(
+          wid: _controller.currentWorkspaceId,
+          onOpenDocument: _openDocumentById,
+        );
+      case NavDestination.create:
+      case NavDestination.settings:
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.file_text,
+                size: 40,
+                color: theme.colorScheme.mutedForeground.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                l10n.notImplemented,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: theme.colorScheme.mutedForeground,
+                ),
+              ),
+            ],
+          ),
+        );
+    }
+  }
+
+  String? get _sectionTitle {
+    final editorDocument = _editorDocument;
+    if (editorDocument != null) {
+      final title = editorDocument.title;
+      return (title == null || title.isEmpty) ? _l10n.unnamed : title;
+    }
+    switch (_destination) {
+      case NavDestination.documents:
+        return _l10n.allDocuments;
+      case NavDestination.trash:
+        return _l10n.trash;
+      case NavDestination.graph:
+        return _l10n.graph;
+      case NavDestination.create:
+      case NavDestination.settings:
+        return null;
+    }
+  }
+}
