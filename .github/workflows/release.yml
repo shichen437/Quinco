@@ -1,6 +1,6 @@
-name: Release macOS ARM64
+name: Release macOS (arm64 / x86_64)
 
-# 推送形如 v1.2.3 的 tag 时自动构建 macOS (Apple Silicon) 版本，
+# 推送形如 v1.2.3 的 tag 时构建 macOS 通用二进制，并拆分成 arm64、x86_64 两个独立安装包，
 # 并创建 GitHub Release 草稿（不会自动发布，需在 Releases 页面确认）。
 #
 # 使用前置条件：
@@ -24,8 +24,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-macos-arm64:
-    # macos-14 / macos-15 runner 均为 Apple Silicon，产物天然为 arm64
+  build-macos-releases:
+    # macos-14 / macos-15 runner 均为 Apple Silicon；Flutter macOS 默认构建通用二进制（arm64 + x86_64），
+    # 构建后再裁剪成两个单架构产物分别发布。
     runs-on: macos-15
 
     steps:
@@ -87,49 +88,74 @@ jobs:
         shell: bash
         run: flutter_rust_bridge_codegen generate
 
-      - name: Build macOS release (arm64)
+      - name: Build macOS release (universal)
         run: |
           flutter build macos --release \
             --build-name=${{ steps.meta.outputs.version }} \
             --build-number=${GITHUB_RUN_NUMBER}
 
-      - name: Verify binary architecture
+      - name: Split universal app into arm64 / x86_64 variants
         shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
           APP="build/macos/Build/Products/Release/quinco.app"
-          ARCHS="$(lipo -archs "${APP}/Contents/MacOS/quinco")"
-          echo "产物架构: ${ARCHS}"
-          if [ "$ARCHS" != "arm64" ]; then
-            echo "::error::产物架构异常：期望 arm64，实际 ${ARCHS}"
-            exit 1
-          fi
+
+          # 复制一份 bundle，并把其中所有“多架构”Mach-O 可执行文件裁成目标单架构
+          thin_app() {
+            local src="$1" dst="$2" arch="$3"
+            rm -rf "${dst}"
+            cp -R "${src}" "${dst}"
+
+            while IFS= read -r -d '' f; do
+              local f_archs
+              f_archs="$(lipo -archs "${f}" 2>/dev/null)" || continue
+              [ "$(printf '%s' "${f_archs}" | wc -w)" -gt 1 ] || continue
+              lipo -thin "${arch}" -output "${f}.thin" "${f}" \
+                && mv "${f}.thin" "${f}"
+            done < <(find "${dst}/Contents" -type f -print0)
+
+            local got
+            got="$(lipo -archs "${dst}/Contents/MacOS/quinco")"
+            echo "${dst} -> ${got}"
+            if [ "${got}" != "${arch}" ]; then
+              echo "::error::${dst} 裁剪失败：期望 ${arch}，实际 ${got}"
+              exit 1
+            fi
+          }
+
+          thin_app "${APP}" "Quinco-${VERSION}-macos-arm64.app" arm64
+          thin_app "${APP}" "Quinco-${VERSION}-macos-x86_64.app" x86_64
 
       - name: Package release assets
         shell: bash
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          APP="build/macos/Build/Products/Release/quinco.app"
-          ASSET="Quinco-${VERSION}-macos-arm64"
-
-          # zip 是 macOS App 分发的标准格式（保留符号链接与权限）
-          ditto -c -k --keepParent "${APP}" "${ASSET}.zip"
-
-          # dmg 便于用户拖拽安装（自动附带 Applications 快捷方式）
           if ! command -v create-dmg >/dev/null 2>&1; then
             brew install create-dmg
           fi
-          create-dmg \
-            --volname "Quinco ${VERSION}" \
-            --window-size 600 400 \
-            --icon-size 100 \
-            --icon "quinco.app" 150 185 \
-            --app-drop-link 450 185 \
-            "${ASSET}.dmg" \
-            "${APP}"
 
-          shasum -a 256 "${ASSET}.zip" > "${ASSET}.zip.sha256"
-          shasum -a 256 "${ASSET}.dmg" > "${ASSET}.dmg.sha256"
+          for ARCH_SUFFIX in arm64 x86_64; do
+            ASSET="Quinco-${VERSION}-macos-${ARCH_SUFFIX}"
+            APP="${ASSET}.app"
+
+            # zip 是 macOS App 分发的标准格式（保留符号链接与权限）
+            ditto -c -k --keepParent "${APP}" "${ASSET}.zip"
+
+            # dmg 便于用户拖拽安装（自动附带 Applications 快捷方式）
+            create-dmg \
+              --volname "Quinco ${VERSION}" \
+              --window-size 600 400 \
+              --icon-size 100 \
+              --icon "$(pwd)/${APP}" 150 185 \
+              --app-drop-link 450 185 \
+              "$(pwd)/${ASSET}.dmg" \
+              "$(pwd)/${APP}"
+
+            shasum -a 256 "${ASSET}.zip" > "${ASSET}.zip.sha256"
+            shasum -a 256 "${ASSET}.dmg" > "${ASSET}.dmg.sha256"
+          done
 
           ls -lh Quinco-*
 
