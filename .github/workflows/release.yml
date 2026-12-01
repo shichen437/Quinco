@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build-macos-arm64:
     # macos-14 / macos-15 runner 均为 Apple Silicon，产物天然为 arm64
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
       - name: Checkout
