@@ -23,6 +23,9 @@ class MainFlutterWindow: NSWindow {
     self.styleMask = [.borderless, .closable, .resizable, .miniaturizable]
     self.isMovableByWindowBackground = true
 
+    // 窗口最小尺寸限制：不允许缩小到 800×600 以下。
+    self.minSize = NSSize(width: 800, height: 600)
+
     // 窗口四周圆角：把 contentView（Flutter 的 wrapper 视图）裁剪成圆角，
     // 同时让窗口背景透明，圆角外露出下方内容。半径与内容区卡片（radiusXl）一致。
     self.backgroundColor = .clear

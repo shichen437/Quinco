@@ -1,0 +1,151 @@
+name: Release macOS ARM64
+
+# 推送形如 v1.2.3 的 tag 时自动构建 macOS (Apple Silicon) 版本，
+# 并创建 GitHub Release 草稿（不会自动发布，需在 Releases 页面确认）。
+#
+# 使用前置条件：
+#   1. pubspec.yaml 中的 version 必须与 tag 一致（workflow 会校验，不一致则失败）。
+#   2. 仓库 Settings -> Actions -> General -> Workflow permissions
+#      需勾选 "Read and write permissions"（创建 Release 需要写权限）。
+#
+# 触发方式：
+#   git tag v0.1.0 && git push origin v0.1.0
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-macos-arm64:
+    # macos-14 / macos-15 runner 均为 Apple Silicon，产物天然为 arm64
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 获取完整历史，便于自动生成 changelog
+
+      - name: Resolve version from tag
+        id: meta
+        shell: bash
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          VERSION="${TAG_NAME#v}"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure pubspec version matches the tag
+        shell: bash
+        run: |
+          RAW="$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//')"
+          PUBSPEC_VERSION="${RAW%%+*}"
+          if [ -z "$PUBSPEC_VERSION" ]; then
+            echo "::error::无法从 pubspec.yaml 解析 version"
+            exit 1
+          fi
+          if [ "$PUBSPEC_VERSION" != "${{ steps.meta.outputs.version }}" ]; then
+            echo "::error::pubspec.yaml version (${PUBSPEC_VERSION}) 与 tag ${{ github.ref_name }} 不一致，请先更新 pubspec.yaml"
+            exit 1
+          fi
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.0 # 与 mise.toml 保持一致
+          channel: stable
+          architecture: arm64
+          cache: true
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Regenerate flutter_rust_bridge bindings
+        shell: bash
+        run: |
+          dart pub global activate flutter_rust_bridge_codegen 2.13.0
+          export PATH="$HOME/.pub-cache/bin:$PATH"
+          flutter_rust_bridge_codegen generate
+
+      - name: Build macOS release (arm64)
+        run: |
+          flutter build macos --release \
+            --build-name=${{ steps.meta.outputs.version }} \
+            --build-number=${GITHUB_RUN_NUMBER}
+
+      - name: Verify binary architecture
+        shell: bash
+        run: |
+          APP="build/macos/Build/Products/Release/quinco.app"
+          ARCHS="$(lipo -archs "${APP}/Contents/MacOS/quinco")"
+          echo "产物架构: ${ARCHS}"
+          if [ "$ARCHS" != "arm64" ]; then
+            echo "::error::产物架构异常：期望 arm64，实际 ${ARCHS}"
+            exit 1
+          fi
+
+      - name: Package release assets
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          APP="build/macos/Build/Products/Release/quinco.app"
+          ASSET="Quinco-${VERSION}-macos-arm64"
+
+          # zip 是 macOS App 分发的标准格式（保留符号链接与权限）
+          ditto -c -k --keepParent "${APP}" "${ASSET}.zip"
+
+          # dmg 便于用户拖拽安装（自动附带 Applications 快捷方式）
+          if ! command -v create-dmg >/dev/null 2>&1; then
+            brew install create-dmg
+          fi
+          create-dmg \
+            --volname "Quinco ${VERSION}" \
+            --window-size 600 400 \
+            --icon-size 100 \
+            --icon "quinco.app" 150 185 \
+            --app-drop-link 450 185 \
+            "${ASSET}.dmg" \
+            "${APP}"
+
+          shasum -a 256 "${ASSET}.zip" > "${ASSET}.zip.sha256"
+          shasum -a 256 "${ASSET}.dmg" > "${ASSET}.dmg.sha256"
+
+          ls -lh Quinco-*
+
+      - name: Create draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          # 通配符自动包含 zip / dmg 及其 sha256
+          files: Quinco-*
+
+  # ---- 可选：签名与公证（需要 Apple Developer 账号，默认关闭）----
+  # 若希望分发给其他 Mac 用户，建议：
+  #   1. 将 Developer ID Application 证书 (.p12) base64 后存入仓库 Secrets：
+  #        MACOS_CERTIFICATE / MACOS_CERTIFICATE_PWD
+  #      以及 Apple ID 专用密码：APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD
+  #   2. 增加一个 sign-notarize job：在构建后导入钥匙串、
+  #      codesign --deep --force --options runtime --sign "Developer ID Application: ..." quinco.app
+  #      打包 zip 后用 xcrun notarytool 公证并 stapler 装订票据，
+  #      再交给 action-gh-release 上传。
