@@ -100,6 +100,7 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           APP="build/macos/Build/Products/Release/quinco.app"
+          DIST="build/release-dist"
 
           # 复制一份 bundle，并把其中所有“多架构”Mach-O 可执行文件裁成目标单架构
           thin_app() {
@@ -124,8 +125,11 @@ jobs:
             fi
           }
 
-          thin_app "${APP}" "Quinco-${VERSION}-macos-arm64.app" arm64
-          thin_app "${APP}" "Quinco-${VERSION}-macos-x86_64.app" x86_64
+          rm -rf "${DIST}"
+          mkdir -p "${DIST}/arm64" "${DIST}/x86_64"
+          # .app 统一命名为 Quinco.app，架构差异只体现在外层 zip/dmg 文件名上
+          thin_app "${APP}" "${DIST}/arm64/Quinco.app" arm64
+          thin_app "${APP}" "${DIST}/x86_64/Quinco.app" x86_64
 
       - name: Package release assets
         shell: bash
@@ -136,9 +140,10 @@ jobs:
             brew install create-dmg
           fi
 
+          DIST="build/release-dist"
           for ARCH_SUFFIX in arm64 x86_64; do
             ASSET="Quinco-${VERSION}-macos-${ARCH_SUFFIX}"
-            APP="${ASSET}.app"
+            APP="${DIST}/${ARCH_SUFFIX}/Quinco.app"
 
             # zip 是 macOS App 分发的标准格式（保留符号链接与权限）
             ditto -c -k --keepParent "${APP}" "${ASSET}.zip"
