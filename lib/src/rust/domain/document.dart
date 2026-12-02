@@ -104,13 +104,10 @@ class DocumentPage {
           total == other.total;
 }
 
-/// 文档内容历史版本（仅快照文档内容，不含标题等元数据）。
 class DocumentVersion {
   final PlatformInt64 id;
   final String docId;
   final String? plainText;
-
-  /// 固定版本不参与自动滚动删除，也不计入自动保留数量。
   final bool pinned;
   final String createdAt;
 
@@ -142,7 +139,6 @@ class DocumentVersion {
           createdAt == other.createdAt;
 }
 
-/// 单个历史版本的完整内容（用于预览 / 恢复）。
 class DocumentVersionContent {
   final String content;
 

@@ -128,7 +128,6 @@ Future<void> documentRestore({required String id}) =>
 Future<void> documentDelete({required String id}) =>
     RustLib.instance.api.crateApiDocumentsDocumentDelete(id: id);
 
-/// 后台定时调用：为内容发生变化的文档各写入一条历史快照，返回新增数量。
 Future<PlatformInt64> documentHistoryArchiveDue() =>
     RustLib.instance.api.crateApiDocumentsDocumentHistoryArchiveDue();
 

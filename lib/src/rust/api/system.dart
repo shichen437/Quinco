@@ -14,5 +14,4 @@ Future<void> initDbPath({required String path}) =>
 Future<String> databasePath() =>
     RustLib.instance.api.crateApiSystemDatabasePath();
 
-/// 应用版本号，与 `Cargo.toml` / `pubspec.yaml` 的 version 保持一致。
 Future<String> appVersion() => RustLib.instance.api.crateApiSystemAppVersion();

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:quinco/src/errors/app_failure.dart';
@@ -8,6 +9,7 @@ import 'package:quinco/src/repositories/repositories.dart';
 import 'package:quinco/src/rust/domain/document.dart';
 import 'package:quinco/src/rust/domain/tag.dart';
 import 'package:quinco/src/services/app_logger.dart';
+import 'package:quinco/src/services/app_shortcuts.dart';
 import 'package:quinco/src/state/app_controller.dart';
 import 'package:quinco/src/state/navigation_history.dart';
 import 'package:quinco/src/state/settings_controller.dart';
@@ -79,19 +81,64 @@ class _HomePageState extends State<HomePage> {
 
   int? _lastWorkspaceId;
 
+  final ValueNotifier<int> _searchCloseSignal = ValueNotifier<int>(0);
+
+  final ValueNotifier<int> _settingsCloseSignal = ValueNotifier<int>(0);
+
+  bool _searchPanelOpen = false;
+
+  bool _settingsPanelOpen = false;
+
   @override
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
     _controller.addListener(_onControllerChanged);
+    HardwareKeyboard.instance.addHandler(_handleShortcutKey);
     _initialize();
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleShortcutKey);
     _controller.removeListener(_onControllerChanged);
     if (_ownsController) _controller.dispose();
+    _searchCloseSignal.dispose();
+    _settingsCloseSignal.dispose();
     super.dispose();
+  }
+
+  bool _handleShortcutKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final keyboard = HardwareKeyboard.instance;
+    if (!keyboard.isMetaPressed || !keyboard.isAltPressed) return false;
+    final shortcut = AppShortcut.forLogicalKey(event.logicalKey);
+    if (shortcut == null) return false;
+    _runShortcut(shortcut);
+    return true;
+  }
+
+  void _runShortcut(AppShortcut shortcut) {
+    switch (shortcut.id) {
+      case AppShortcutId.allDocuments:
+        _navigateTo(
+          const NavEntry(destination: NavDestination.documents),
+        );
+      case AppShortcutId.newDocument:
+        _createDocument();
+      case AppShortcutId.searchPanel:
+        _toggleSearchPanel();
+      case AppShortcutId.graph:
+        _navigateTo(const NavEntry(destination: NavDestination.graph));
+      case AppShortcutId.toggleSidebar:
+        setState(() => _sidebarExpanded = !_sidebarExpanded);
+      case AppShortcutId.toggleSettings:
+        _toggleSettings();
+      case AppShortcutId.goBack:
+        _goBack();
+      case AppShortcutId.goForward:
+        _goForward();
+    }
   }
 
   Future<void> _initialize() async {
@@ -134,7 +181,7 @@ class _HomePageState extends State<HomePage> {
                       setState(() => _sidebarExpanded = !_sidebarExpanded),
                   workspace: _controller.current,
                   section: _sectionTitle,
-                  onWorkspaceTap: _openSearchPanel,
+                  onWorkspaceTap: _toggleSearchPanel,
                   canGoBack: _history.canGoBack,
                   canGoForward: _history.canGoForward,
                   onGoBack: _goBack,
@@ -203,7 +250,13 @@ class _HomePageState extends State<HomePage> {
   Future<Document> _loadDocumentFromRepository(String id) =>
       Repositories.frb.document.get(id);
 
-  void _openSearchPanel() {
+  /// 开关式搜索面板：已打开时再次触发则关闭。
+  void _toggleSearchPanel() {
+    if (_searchPanelOpen) {
+      _searchCloseSignal.value += 1;
+      return;
+    }
+    _searchPanelOpen = true;
     showSearchPanel(
       context,
       wid: _controller.currentWorkspaceId,
@@ -212,7 +265,23 @@ class _HomePageState extends State<HomePage> {
         const NavEntry(destination: NavDestination.trash),
       ),
       onOpenDocument: _openDocument,
-    );
+      closeToken: _searchCloseSignal,
+    ).whenComplete(() => _searchPanelOpen = false);
+  }
+
+  /// 开关式设置面板：已打开时再次触发则关闭。
+  void _toggleSettings() {
+    if (_settingsPanelOpen) {
+      _settingsCloseSignal.value += 1;
+      return;
+    }
+    _settingsPanelOpen = true;
+    showSettingsDialog(
+      context,
+      widget.settings,
+      app: _controller,
+      closeToken: _settingsCloseSignal,
+    ).whenComplete(() => _settingsPanelOpen = false);
   }
 
   Future<void> _createDocument() async {
@@ -243,7 +312,7 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     if (destination == NavDestination.settings) {
-      showSettingsDialog(context, widget.settings, app: _controller);
+      _toggleSettings();
       return;
     }
     _navigateTo(NavEntry(destination: destination));

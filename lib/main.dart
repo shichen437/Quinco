@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:appflowy_editor/appflowy_editor.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:quinco/src/app.dart';
 import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
@@ -59,7 +60,12 @@ class QuincoFatalErrorApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData.light(useMaterial3: true),
-      localizationsDelegates: const [AppLocalizations.delegate],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        AppLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       locale: l10n.locale,
       home: Scaffold(

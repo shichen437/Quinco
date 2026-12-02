@@ -22,11 +22,11 @@ Quinco 是一款本地双链笔记软件。前端使用 [Flutter](https://flutte
 
 ## 🛠 技术栈
 
-| 层级 | 选型                                                                  |
-| ---- | --------------------------------------------------------------------- |
-| 前端 | Flutter 3.50 / Dart，shadcn_flutter UI、appflowy_editor 编辑器        |
-| 桥接 | flutter_rust_bridge 2.13（Dart ↔ Rust 自动生成绑定）                  |
-| 后端 | Rust（edition 2021），rusqlite（bundled SQLite）、serde、uuid、chrono |
+| 层级 | 选型                                                           |
+| ---- | -------------------------------------------------------------- |
+| 前端 | Flutter 3.50 / Dart，shadcn_flutter UI、appflowy_editor 编辑器 |
+| 桥接 | flutter_rust_bridge 2.13（Dart ↔ Rust 自动生成绑定）           |
+| 后端 | Rust（edition 2021），rusqlite（bundled SQLite）               |
 
 ## 🚀 开发指南
 

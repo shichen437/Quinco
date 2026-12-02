@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -14,24 +15,28 @@ import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Row;
 
 import 'settings_general_tab.dart';
+import 'settings_shortcuts_tab.dart';
 import 'settings_storage_tab.dart';
 import 'settings_data_tab.dart';
 
-void showSettingsDialog(
+Future<void> showSettingsDialog(
   BuildContext context,
   SettingsController controller, {
   Future<StorageInfo> Function() storageLoader = loadStorageInfo,
   AppController? app,
+  ValueListenable<int>? closeToken,
 }) {
-  showOverlay<void>(
+  final completer = showOverlay<void>(
     context,
     const DialogConfiguration(),
     builder: (context) => SettingsDialog(
       controller: controller,
       storageLoader: storageLoader,
       app: app,
+      closeToken: closeToken,
     ),
   );
+  return completer.future.then((_) {});
 }
 
 class SettingsDialog extends StatefulWidget {
@@ -40,6 +45,7 @@ class SettingsDialog extends StatefulWidget {
     required this.controller,
     this.storageLoader = loadStorageInfo,
     this.app,
+    this.closeToken,
   });
 
   final SettingsController controller;
@@ -48,12 +54,40 @@ class SettingsDialog extends StatefulWidget {
 
   final AppController? app;
 
+  final ValueListenable<int>? closeToken;
+
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
 }
 
 class _SettingsDialogState extends State<SettingsDialog> {
   _SettingsTab _tab = _SettingsTab.general;
+
+  int _lastCloseToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final closeToken = widget.closeToken;
+    if (closeToken != null) {
+      _lastCloseToken = closeToken.value;
+      closeToken.addListener(_onCloseToken);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.closeToken?.removeListener(_onCloseToken);
+    super.dispose();
+  }
+
+  void _onCloseToken() {
+    final closeToken = widget.closeToken;
+    if (closeToken == null || closeToken.value == _lastCloseToken) return;
+    _lastCloseToken = closeToken.value;
+    if (!mounted) return;
+    closeOverlay(context);
+  }
 
   void _selectTab(_SettingsTab tab) {
     setState(() => _tab = tab);
@@ -140,6 +174,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               _SettingsTab.general => GeneralSettingsTab(
                 controller: widget.controller,
               ),
+              _SettingsTab.shortcuts => const ShortcutsSettingsTab(),
               _SettingsTab.storage => StorageSettingsTab(
                 storageLoader: widget.storageLoader,
                 app: widget.app,
@@ -418,6 +453,7 @@ class _FeedbackLineState extends State<_FeedbackLine> {
 
 String _tabTitle(_SettingsTab tab, AppLocalizations l10n) => switch (tab) {
   _SettingsTab.general => l10n.general,
+  _SettingsTab.shortcuts => l10n.shortcuts,
   _SettingsTab.storage => l10n.storage,
   _SettingsTab.data => l10n.data,
   _SettingsTab.about => l10n.about,
@@ -425,6 +461,7 @@ String _tabTitle(_SettingsTab tab, AppLocalizations l10n) => switch (tab) {
 
 enum _SettingsTab {
   general(LucideIcons.settings_2),
+  shortcuts(LucideIcons.keyboard),
   storage(LucideIcons.hard_drive),
   data(LucideIcons.database),
   about(LucideIcons.info);

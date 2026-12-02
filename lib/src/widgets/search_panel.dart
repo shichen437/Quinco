@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
@@ -8,14 +9,15 @@ import 'package:quinco/src/rust/domain/document.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
 
-void showSearchPanel(
+Future<void> showSearchPanel(
   BuildContext context, {
   required int? wid,
   required Future<void> Function() onCreateDocument,
   required VoidCallback onOpenTrash,
   required Future<void> Function(Document document) onOpenDocument,
+  ValueListenable<int>? closeToken,
 }) {
-  showOverlay<void>(
+  final completer = showOverlay<void>(
     context,
     const DialogConfiguration(),
     builder: (context) => SearchPanel(
@@ -23,8 +25,10 @@ void showSearchPanel(
       onCreateDocument: onCreateDocument,
       onOpenTrash: onOpenTrash,
       onOpenDocument: onOpenDocument,
+      closeToken: closeToken,
     ),
   );
+  return completer.future.then((_) {});
 }
 
 class SearchPanel extends StatefulWidget {
@@ -34,13 +38,18 @@ class SearchPanel extends StatefulWidget {
     required this.onCreateDocument,
     required this.onOpenTrash,
     required this.onOpenDocument,
+    this.closeToken,
   });
 
   final int? wid;
 
   final Future<void> Function() onCreateDocument;
+
   final VoidCallback onOpenTrash;
+
   final Future<void> Function(Document document) onOpenDocument;
+
+  final ValueListenable<int>? closeToken;
 
   @override
   State<SearchPanel> createState() => _SearchPanelState();
@@ -66,9 +75,16 @@ class _SearchPanelState extends State<SearchPanel> {
 
   int _requestSeq = 0;
 
+  int _lastCloseToken = 0;
+
   @override
   void initState() {
     super.initState();
+    final closeToken = widget.closeToken;
+    if (closeToken != null) {
+      _lastCloseToken = closeToken.value;
+      closeToken.addListener(_onCloseToken);
+    }
     _controller.addListener(_onQueryChanged);
     _runSearch();
   }
@@ -76,9 +92,18 @@ class _SearchPanelState extends State<SearchPanel> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    widget.closeToken?.removeListener(_onCloseToken);
     _controller.removeListener(_onQueryChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onCloseToken() {
+    final closeToken = widget.closeToken;
+    if (closeToken == null || closeToken.value == _lastCloseToken) return;
+    _lastCloseToken = closeToken.value;
+    if (!mounted) return;
+    closeOverlay(context);
   }
 
   Future<void> _runSearch() async {

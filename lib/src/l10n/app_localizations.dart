@@ -76,6 +76,44 @@ abstract class AppLocalizations {
 
   String get general => this['general'];
 
+  String get shortcuts => this['shortcuts'];
+
+  String get shortcutsDescription => this['shortcutsDescription'];
+
+  String get shortcutAllDocuments => this['shortcutAllDocuments'];
+
+  String get shortcutNewDocument => this['shortcutNewDocument'];
+
+  String get shortcutSearchPanel => this['shortcutSearchPanel'];
+
+  String get shortcutGraph => this['shortcutGraph'];
+
+  String get shortcutToggleSidebar => this['shortcutToggleSidebar'];
+
+  String get shortcutToggleSettings => this['shortcutToggleSettings'];
+
+  String get shortcutBack => this['shortcutBack'];
+
+  String get shortcutForward => this['shortcutForward'];
+
+  String get shortcutsGeneralGroup => this['shortcutsGeneralGroup'];
+
+  String get shortcutsPageGroup => this['shortcutsPageGroup'];
+
+  String get shortcutInsertReference => this['shortcutInsertReference'];
+
+  String get shortcutBold => this['shortcutBold'];
+
+  String get shortcutItalic => this['shortcutItalic'];
+
+  String get shortcutUnderline => this['shortcutUnderline'];
+
+  String get shortcutStrikethrough => this['shortcutStrikethrough'];
+
+  String get shortcutUndo => this['shortcutUndo'];
+
+  String get shortcutRedo => this['shortcutRedo'];
+
   String get storage => this['storage'];
 
   String get data => this['data'];
