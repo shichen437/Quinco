@@ -49,6 +49,28 @@ class Sidebar extends StatefulWidget {
 
 class _SidebarState extends State<Sidebar> {
   int _tagVersion = 0;
+  int _favVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Repositories.frb.document.favoritesRevision.addListener(
+      _onFavoritesChanged,
+    );
+  }
+
+  @override
+  void dispose() {
+    Repositories.frb.document.favoritesRevision.removeListener(
+      _onFavoritesChanged,
+    );
+    super.dispose();
+  }
+
+  void _onFavoritesChanged() {
+    if (!mounted) return;
+    setState(() => _favVersion++);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +111,7 @@ class _SidebarState extends State<Sidebar> {
             const SizedBox(height: 10),
             _SidebarSection(
               title: l10n.favorites,
-              refreshKey: controller.current?.id,
+              refreshKey: (controller.current?.id, _favVersion),
               leadingIcon: LucideIcons.file_text,
               load: () async {
                 final documents =

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:quinco/src/backend/quinco_backend.dart';
 import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/rust/domain/document.dart';
@@ -11,6 +12,8 @@ class DocumentRepository {
   DocumentRepository(this._backend);
 
   final QuincoBackend _backend;
+
+  final ValueNotifier<int> favoritesRevision = ValueNotifier<int>(0);
 
   Future<List<Document>> list({int? wid}) => _guard(
         () => _backend.documentList(wid: wid),
@@ -149,11 +152,13 @@ class DocumentRepository {
         action: '加载收藏',
       );
 
-  Future<void> setFavorite({required String id, required bool favorite}) =>
-      _guard(
-        () => _backend.documentSetFavorite(id: id, favorite: favorite),
-        action: favorite ? '收藏文档' : '取消收藏',
-      );
+  Future<void> setFavorite({required String id, required bool favorite}) async {
+    await _guard(
+      () => _backend.documentSetFavorite(id: id, favorite: favorite),
+      action: favorite ? '收藏文档' : '取消收藏',
+    );
+    favoritesRevision.value += 1;
+  }
 
   Future<void> setLock({required String id, required bool lock}) => _guard(
         () => _backend.documentSetLock(id: id, lock: lock),
