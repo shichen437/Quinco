@@ -19,7 +19,7 @@ class AppLocalizationsZh extends AppLocalizations {
     'shortcutsDescription': '以下快捷键在应用内全局可用',
     'shortcutAllDocuments': '全部文档',
     'shortcutNewDocument': '新建文档',
-    'shortcutSearchPanel': '搜索面板',
+    'shortcutSearchPanel': '快速搜索',
     'shortcutGraph': '关系图谱',
     'shortcutToggleSidebar': '切换侧边栏',
     'shortcutToggleSettings': '切换设置面板',
@@ -230,5 +230,9 @@ class AppLocalizationsZh extends AppLocalizations {
     'feedbackAfter': '您的宝贵反馈！',
     'bootstrapFailed': 'Quinco 初始化失败',
     'bootstrapHint': '可尝试重启应用；若问题持续存在，请检查应用数据目录的磁盘权限与剩余空间。',
+    'welcomeTitle': '欢迎使用',
+    'welcomeStart': '开始使用',
+    'welcomeMoreShortcuts': '更多快捷键可查看设置-快捷键',
+    'restoreAutoBackupFailed': '恢复前自动备份失败，已取消恢复',
   };
 }

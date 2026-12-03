@@ -17,6 +17,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
 
 import '../services/navigation_store.dart';
+import '../services/welcome_store.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/document_actions_fab.dart';
 import '../widgets/document_history_panel.dart';
@@ -30,6 +31,7 @@ import 'document_editor_page.dart';
 import 'document_list_page.dart';
 import 'documents_page.dart';
 import 'graph_page.dart';
+import 'welcome_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -39,6 +41,7 @@ class HomePage extends StatefulWidget {
     this.loadTags,
     this.loadDocument,
     this.navigationStore,
+    this.welcomeStore,
   });
 
   final SettingsController settings;
@@ -50,6 +53,8 @@ class HomePage extends StatefulWidget {
   final Future<Document> Function(String id)? loadDocument;
 
   final NavigationStore? navigationStore;
+
+  final WelcomeStore? welcomeStore;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -66,10 +71,16 @@ class _HomePageState extends State<HomePage> {
   late final NavigationStore _navigationStore =
       widget.navigationStore ?? const NavigationStore();
 
+  late final WelcomeStore _welcomeStore =
+      widget.welcomeStore ?? const WelcomeStore();
+
   final NavigationHistory _history = NavigationHistory();
 
   bool _sidebarExpanded = true;
+
   NavDestination _destination = NavDestination.documents;
+
+  bool _showWelcome = false;
 
   Document? _editorDocument;
 
@@ -142,6 +153,12 @@ class _HomePageState extends State<HomePage> {
   Future<void> _initialize() async {
     await _controller.load();
     if (!mounted) return;
+    final shouldShowWelcome = await _welcomeStore.shouldShow();
+    if (!mounted) return;
+    if (shouldShowWelcome) {
+      setState(() => _showWelcome = true);
+      return;
+    }
     await _restoreLastPage();
   }
 
@@ -277,6 +294,7 @@ class _HomePageState extends State<HomePage> {
       widget.settings,
       app: _controller,
       closeToken: _settingsCloseSignal,
+      onRestored: _handleRestored,
     ).whenComplete(() => _settingsPanelOpen = false);
   }
 
@@ -423,6 +441,7 @@ class _HomePageState extends State<HomePage> {
 
   void _navigateTo(NavEntry entry, {Tag? tag, Document? doc}) {
     setState(() {
+      _showWelcome = false;
       _destination = entry.destination;
       _editorDocument = doc;
       if (doc == null && entry.destination == NavDestination.documents) {
@@ -465,6 +484,7 @@ class _HomePageState extends State<HomePage> {
     }
     if (!mounted || _history.index != baseIndex) return;
     setState(() {
+      _showWelcome = false;
       _destination = target.destination;
       _editorDocument = doc;
       if (doc == null && target.destination == NavDestination.documents) {
@@ -564,8 +584,35 @@ class _HomePageState extends State<HomePage> {
     return null;
   }
 
+  Future<void> _dismissWelcome() async {
+    setState(() {
+      _showWelcome = false;
+      _destination = NavDestination.documents;
+      _editorDocument = null;
+      _selectedSidebarTag = null;
+      _createError = null;
+    });
+    _pushEntry(const NavEntry(destination: NavDestination.documents));
+    await _welcomeStore.markCompleted();
+  }
+
+  void _handleRestored() {
+    if (!mounted) return;
+    setState(() {
+      _showWelcome = true;
+      _destination = NavDestination.documents;
+      _editorDocument = null;
+      _selectedSidebarTag = null;
+      _createError = null;
+    });
+    _history.reset(const NavEntry(destination: NavDestination.documents));
+  }
+
   Widget _buildContent(ThemeData theme) {
     final l10n = AppLocalizations.of(context);
+    if (_showWelcome) {
+      return WelcomePage(onGetStarted: _dismissWelcome);
+    }
     final error = _createError ?? _controller.error;
     if (error != null) {
       return Center(
@@ -672,6 +719,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   String? get _sectionTitle {
+    if (_showWelcome) return _l10n.welcomeTitle;
     final editorDocument = _editorDocument;
     if (editorDocument != null) {
       final title = editorDocument.title;

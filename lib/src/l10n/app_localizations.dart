@@ -512,6 +512,14 @@ abstract class AppLocalizations {
   String get bootstrapFailed => this['bootstrapFailed'];
 
   String get bootstrapHint => this['bootstrapHint'];
+
+  String get welcomeTitle => this['welcomeTitle'];
+
+  String get welcomeStart => this['welcomeStart'];
+
+  String get welcomeMoreShortcuts => this['welcomeMoreShortcuts'];
+
+  String get restoreAutoBackupFailed => this['restoreAutoBackupFailed'];
 }
 
 class _AppLocalizationsDelegate

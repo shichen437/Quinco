@@ -25,6 +25,7 @@ Future<void> showSettingsDialog(
   Future<StorageInfo> Function() storageLoader = loadStorageInfo,
   AppController? app,
   ValueListenable<int>? closeToken,
+  VoidCallback? onRestored,
 }) {
   final completer = showOverlay<void>(
     context,
@@ -34,6 +35,7 @@ Future<void> showSettingsDialog(
       storageLoader: storageLoader,
       app: app,
       closeToken: closeToken,
+      onRestored: onRestored,
     ),
   );
   return completer.future.then((_) {});
@@ -46,6 +48,7 @@ class SettingsDialog extends StatefulWidget {
     this.storageLoader = loadStorageInfo,
     this.app,
     this.closeToken,
+    this.onRestored,
   });
 
   final SettingsController controller;
@@ -55,6 +58,8 @@ class SettingsDialog extends StatefulWidget {
   final AppController? app;
 
   final ValueListenable<int>? closeToken;
+
+  final VoidCallback? onRestored;
 
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
@@ -182,6 +187,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               _SettingsTab.data => DataSettingsTab(
                 controller: widget.controller,
                 app: widget.app,
+                onRestored: widget.onRestored,
               ),
               _SettingsTab.about => const _AboutTab(),
             },

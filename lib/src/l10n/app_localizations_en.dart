@@ -19,7 +19,7 @@ class AppLocalizationsEn extends AppLocalizations {
     'shortcutsDescription': 'These shortcuts work anywhere in the app',
     'shortcutAllDocuments': 'All documents',
     'shortcutNewDocument': 'New document',
-    'shortcutSearchPanel': 'Search panel',
+    'shortcutSearchPanel': 'Quick search',
     'shortcutGraph': 'Knowledge graph',
     'shortcutToggleSidebar': 'Toggle sidebar',
     'shortcutToggleSettings': 'Toggle settings panel',
@@ -239,5 +239,11 @@ class AppLocalizationsEn extends AppLocalizations {
     'feedbackAfter': ' your feedback!',
     'bootstrapFailed': 'Quinco failed to start',
     'bootstrapHint': 'Try restarting the app. If the problem persists, check disk permissions and free space for the app data directory.',
+    'welcomeTitle': 'Welcome',
+    'welcomeStart': 'Get Started',
+    'welcomeMoreShortcuts':
+        'More shortcuts are available under Settings → Shortcuts',
+    'restoreAutoBackupFailed':
+        'Automatic backup before restore failed; restore canceled',
   };
 }

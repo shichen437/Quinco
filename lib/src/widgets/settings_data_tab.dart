@@ -17,11 +17,13 @@ class DataSettingsTab extends StatelessWidget {
     super.key,
     required this.controller,
     this.app,
+    this.onRestored,
     BackupService? backupService,
   }) : backupService = backupService ?? BackupService();
 
   final SettingsController controller;
   final AppController? app;
+  final VoidCallback? onRestored;
   final BackupService backupService;
 
   Future<void> _createManualBackup(BuildContext context) async {
@@ -60,8 +62,22 @@ class DataSettingsTab extends StatelessWidget {
     if (!confirmed || !context.mounted) return;
 
     try {
+      await backupService.createBackup(
+        controller.backupDirectory,
+        kind: BackupKind.auto,
+      );
+    } catch (e, st) {
+      log.error('恢复前自动备份失败', tag: 'DataSettingsTab', error: e, stackTrace: st);
+      if (context.mounted) {
+        showErrorToast(context, l10n.restoreAutoBackupFailed);
+      }
+      return;
+    }
+
+    try {
       await backupService.restoreFromFile(path);
       await app?.load();
+      onRestored?.call();
       if (!context.mounted) return;
       showToast(
         context: context,
