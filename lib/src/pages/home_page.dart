@@ -121,9 +121,7 @@ class _HomePageState extends State<HomePage> {
   void _runShortcut(AppShortcut shortcut) {
     switch (shortcut.id) {
       case AppShortcutId.allDocuments:
-        _navigateTo(
-          const NavEntry(destination: NavDestination.documents),
-        );
+        _navigateTo(const NavEntry(destination: NavDestination.documents));
       case AppShortcutId.newDocument:
         _createDocument();
       case AppShortcutId.searchPanel:
@@ -244,8 +242,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<List<Tag>> _loadTags(int? wid) =>
-      Repositories.frb.tag.list(wid: wid);
+  Future<List<Tag>> _loadTags(int? wid) => Repositories.frb.tag.list(wid: wid);
 
   Future<Document> _loadDocumentFromRepository(String id) =>
       Repositories.frb.document.get(id);
@@ -261,9 +258,8 @@ class _HomePageState extends State<HomePage> {
       context,
       wid: _controller.currentWorkspaceId,
       onCreateDocument: _createDocument,
-      onOpenTrash: () => _navigateTo(
-        const NavEntry(destination: NavDestination.trash),
-      ),
+      onOpenTrash: () =>
+          _navigateTo(const NavEntry(destination: NavDestination.trash)),
       onOpenDocument: _openDocument,
       closeToken: _searchCloseSignal,
     ).whenComplete(() => _searchPanelOpen = false);
@@ -299,9 +295,8 @@ class _HomePageState extends State<HomePage> {
       log.error('创建文档', tag: 'HomePage', error: e);
       if (!mounted) return;
       setState(
-        () => _createError = _l10n.createDocumentFailed(
-          describeError(e, _l10n),
-        ),
+        () =>
+            _createError = _l10n.createDocumentFailed(describeError(e, _l10n)),
       );
     }
   }
@@ -327,9 +322,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _openDocument(Document doc) => _openDocumentById(doc.id);
 
-  Future<void> _openDocumentById(String id) => _loadDocument(id).then((
-    latest,
-  ) {
+  Future<void> _openDocumentById(String id) => _loadDocument(id).then((latest) {
     if (latest == null || !mounted) return;
     _navigateTo(
       NavEntry(destination: _destination, documentId: latest.id),
@@ -359,15 +352,10 @@ class _HomePageState extends State<HomePage> {
     if (doc == null) return;
     final target = !doc.isFavorite;
     try {
-      await Repositories.frb.document.setFavorite(
-        id: doc.id,
-        favorite: target,
-      );
+      await Repositories.frb.document.setFavorite(id: doc.id, favorite: target);
     } catch (e) {
       log.error('收藏文档', tag: 'HomePage', error: e);
-      _showActionError(
-        _l10n.favoriteFailed(describeError(e, _l10n)),
-      );
+      _showActionError(_l10n.favoriteFailed(describeError(e, _l10n)));
       return;
     }
     if (!mounted) return;
@@ -593,9 +581,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           Positioned.fill(
             child: DocumentEditorPage(
-              key: ValueKey(
-                'editor-${editorDocument.id}-$_editorReloadToken',
-              ),
+              key: ValueKey('editor-${editorDocument.id}-$_editorReloadToken'),
               document: editorDocument,
               onTitleChanged: _onEditorTitleChanged,
               onOpenDocument: _openDocumentById,
@@ -620,7 +606,8 @@ class _HomePageState extends State<HomePage> {
     switch (_destination) {
       case NavDestination.documents:
         final selectedTag = _selectedSidebarTag;
-        final effectiveTag = selectedTag != null &&
+        final effectiveTag =
+            selectedTag != null &&
                 selectedTag.wid == _controller.currentWorkspaceId
             ? selectedTag
             : null;
@@ -657,6 +644,7 @@ class _HomePageState extends State<HomePage> {
         return GraphPage(
           wid: _controller.currentWorkspaceId,
           onOpenDocument: _openDocumentById,
+          colorId: _controller.current?.color,
         );
       case NavDestination.create:
       case NavDestination.settings:

@@ -53,6 +53,15 @@ WorkspaceColorOption? workspaceColorById(String? id) {
   return null;
 }
 
+Color? workspaceAccentColorOf(String? colorId, Brightness brightness) {
+  final option = workspaceColorById(colorId);
+  if (option == null) return null;
+  final h = option.hue;
+  final s = option.effectiveSaturation;
+  final lightness = brightness == Brightness.light ? 0.45 : 0.68;
+  return _hsl(h, s, lightness);
+}
+
 class WorkspaceColorTheme {
   const WorkspaceColorTheme({required this.topBar, required this.sidebar});
 
@@ -142,10 +151,7 @@ class WorkspaceColorBackground extends StatelessWidget {
   }
 }
 
-String workspaceColorLabel(
-  AppLocalizations l10n,
-  WorkspaceColorOption option,
-) {
+String workspaceColorLabel(AppLocalizations l10n, WorkspaceColorOption option) {
   return switch (option.id) {
     null => l10n.colorDefault,
     'red' => l10n.colorRed,
