@@ -54,6 +54,8 @@ class _DocumentEditorState extends State<DocumentEditor> {
 
   final FocusNode _focusNode = FocusNode();
 
+  final ValueNotifier<Path?> _hoveredBlockPath = ValueNotifier(null);
+
   String _savedJson = '';
 
   bool _loading = true;
@@ -99,6 +101,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
     _docRefPanelEntry = null;
     _disposeEditor();
     _focusNode.dispose();
+    _hoveredBlockPath.dispose();
     super.dispose();
   }
 
@@ -381,6 +384,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
       },
       characterShortcutEvents: _characterShortcutEvents(context),
       commandShortcutEvents: [
+        buildSelectBlockOrAllCommand(() => _hoveredBlockPath.value),
         deleteBlockCommand,
         ...codeBlockCommandShortcutEvents(),
         ...standardCommandShortcutEvents,
@@ -430,6 +434,13 @@ class _DocumentEditorState extends State<DocumentEditor> {
       editorState: _editorState!,
       focusNode: _focusNode,
       readOnly: widget.readOnly,
+      onHoverChanged: (hovered) {
+        if (hovered) {
+          _hoveredBlockPath.value = node.path;
+        } else if (_hoveredBlockPath.value?.equals(node.path) ?? false) {
+          _hoveredBlockPath.value = null;
+        }
+      },
       child: child,
     );
   }

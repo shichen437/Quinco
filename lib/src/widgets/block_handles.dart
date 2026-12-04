@@ -16,6 +16,7 @@ class BlockHandles extends StatefulWidget {
     required this.child,
     this.focusNode,
     this.readOnly = false,
+    this.onHoverChanged,
   });
 
   final Node node;
@@ -26,6 +27,8 @@ class BlockHandles extends StatefulWidget {
   final FocusNode? focusNode;
 
   final bool readOnly;
+
+  final ValueChanged<bool>? onHoverChanged;
 
   @override
   State<BlockHandles> createState() => _BlockHandlesState();
@@ -59,8 +62,14 @@ class _BlockHandlesState extends State<BlockHandles> {
       onAcceptWithDetails: _onDragAccept,
       builder: (context, _, _) {
         return MouseRegion(
-          onEnter: (_) => _setHovered(true),
-          onExit: (_) => _setHovered(false),
+          onEnter: (_) {
+            _setHovered(true);
+            widget.onHoverChanged?.call(true);
+          },
+          onExit: (_) {
+            _setHovered(false);
+            widget.onHoverChanged?.call(false);
+          },
           child: Stack(
             children: [
               Row(
