@@ -135,14 +135,6 @@ class _DocumentRowState extends State<DocumentRow> {
                         ),
                 ),
               ],
-              if (document.isLock) ...[
-                const SizedBox(width: 8),
-                Icon(
-                  LucideIcons.lock,
-                  size: 13,
-                  color: theme.colorScheme.mutedForeground,
-                ),
-              ],
               if (onRestore != null) ...[
                 const SizedBox(width: 4),
                 _RowActionIcon(

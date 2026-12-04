@@ -191,6 +191,8 @@ CharacterShortcutEvent createSlashMenuShortcut({
   );
 }
 
+EditorOverlayPanelHandle? _activeSlashHandle;
+
 EditorOverlayPanelHandle? showSlashMenuPanel({
   required BuildContext context,
   required EditorState editorState,
@@ -201,6 +203,7 @@ EditorOverlayPanelHandle? showSlashMenuPanel({
   double? anchorTopY,
   Rect? bounds,
 }) {
+  _activeSlashHandle?.close();
   final service = _SlashMenuOverlayService(style: style);
   final panelKey = GlobalKey();
   final handle = showEditorOverlayPanel(
@@ -220,6 +223,7 @@ EditorOverlayPanelHandle? showSlashMenuPanel({
     ),
   );
   service.bind(onClose: () => handle?.close(), panelKey: panelKey);
+  _activeSlashHandle = handle;
   return handle;
 }
 

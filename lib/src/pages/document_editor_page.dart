@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/gestures.dart' show TapDragUpDetails;
 import 'package:flutter/material.dart' show SelectionArea;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/repositories/document_repository.dart';
 import 'package:quinco/src/repositories/repositories.dart';
@@ -15,7 +14,7 @@ import 'package:quinco/src/widgets/collapsible_section.dart';
 import 'package:quinco/src/widgets/document_editor.dart';
 import 'package:quinco/src/widgets/document_metadata.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
-    hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
+    hide Column, Expanded, Flexible, Positioned, Row, Stack;
 
 const double _contentMaxWidth = 720;
 
@@ -128,7 +127,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildTitle(context),
-                  if (widget.document.isLock) _buildLockedBanner(context),
                   CollapsibleSection(
                     title: l10n.metadata,
                     titlePadding: const EdgeInsets.symmetric(vertical: 6),
@@ -249,30 +247,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildLockedBanner(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 2),
-      child: Row(
-        children: [
-          Icon(
-            LucideIcons.lock,
-            size: 13,
-            color: theme.colorScheme.mutedForeground.withValues(alpha: 0.8),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            AppLocalizations.of(context).lockedBanner,
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.mutedForeground.withValues(alpha: 0.8),
-            ),
-          ),
-        ],
       ),
     );
   }

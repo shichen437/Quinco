@@ -77,6 +77,9 @@ class SelectionMenuItem {
       deletedIndex = 0;
     } else if (deleteSlash) {
       deletedIndex = delta.toPlainText().substring(0, end).lastIndexOf('/');
+      if (deletedIndex < 0) {
+        return;
+      }
     }
 
     // delete all the texts after '/' along with '/'
