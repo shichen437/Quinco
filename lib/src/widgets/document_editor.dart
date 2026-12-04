@@ -9,6 +9,7 @@ import 'package:quinco/src/editor/document_codec.dart';
 import 'package:quinco/src/editor/document_commands.dart';
 import 'package:quinco/src/editor/editor_overlay_panel.dart';
 import 'package:quinco/src/editor/math_block.dart';
+import 'package:quinco/src/editor/slash_menu_panel.dart';
 import 'package:quinco/src/editor/toolbar_items.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/repositories/document_repository.dart';
@@ -396,16 +397,30 @@ class _DocumentEditorState extends State<DocumentEditor> {
     if (widget.readOnly) {
       return editor;
     }
+    final theme = Theme.of(context);
     return FloatingToolbar(
       items: toolbarItems,
       editorState: editorState,
       editorScrollController: scrollController,
       textDirection: Directionality.of(context),
-      style: const FloatingToolbarStyle(
-        backgroundColor: Color(0xFF23272E),
-        toolbarIconColor: Color(0xFFC6CCD6),
-        toolbarActiveColor: Color(0xFF39404B),
+      style: FloatingToolbarStyle(
+        backgroundColor: theme.colorScheme.popover,
+        toolbarIconColor: theme.colorScheme.foreground,
+        toolbarActiveColor: theme.colorScheme.accent.withValues(alpha: 0.55),
       ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.popover,
+        borderRadius: BorderRadius.circular(theme.radiusLg),
+        border: Border.all(color: theme.colorScheme.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 40,
+            offset: Offset(0, 16),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: editor,
     );
   }
@@ -511,9 +526,8 @@ class _DocumentEditorState extends State<DocumentEditor> {
         material.Theme.of(context).brightness == material.Brightness.dark;
     return [
       ...codeBlockCharacterShortcutEvents(),
-      customSlashCommand(
-        _slashMenuItems(),
-        singleColumn: false,
+      createSlashMenuShortcut(
+        buildGroups: () => defaultSlashMenuGroups(_slashMenuItems()),
         style: isDark ? SelectionMenuStyle.dark : SelectionMenuStyle.light,
       ),
       ...standardCharacterShortcutEvents.where(

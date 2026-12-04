@@ -9,7 +9,6 @@ List<ToolbarItem> get toolbarItems => [
   numberedListItem,
   linkItem,
   ...colorToolbarItems,
-  ...textDirectionItems,
   ...alignmentItems,
 ];
 

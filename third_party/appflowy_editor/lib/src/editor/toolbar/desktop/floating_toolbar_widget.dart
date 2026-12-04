@@ -86,14 +86,19 @@ class _FloatingToolbarWidgetState extends State<FloatingToolbarWidget> {
     if (activeItems.isEmpty) {
       return const SizedBox.shrink();
     }
+    final decoration = widget.decoration;
     return Material(
-      borderRadius: BorderRadius.circular(8.0),
-      color: widget.backgroundColor,
-      shadowColor: widget.toolbarShadowColor,
-      elevation: widget.toolbarElevation,
+      borderRadius: switch (decoration) {
+        BoxDecoration(borderRadius: final borderRadius?) => borderRadius,
+        _ => BorderRadius.circular(8.0),
+      },
+      color: decoration == null ? widget.backgroundColor : Colors.transparent,
+      shadowColor: decoration == null ? widget.toolbarShadowColor : null,
+      elevation: decoration == null ? widget.toolbarElevation : 0.0,
       child: Container(
+        clipBehavior: decoration == null ? Clip.none : Clip.antiAlias,
         padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 8.0),
-        decoration: widget.decoration,
+        decoration: decoration,
         child: SizedBox(
           height: widget.floatingToolbarHeight,
           child: Row(

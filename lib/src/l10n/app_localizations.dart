@@ -258,6 +258,16 @@ abstract class AppLocalizations {
 
   String get noMatchDocuments => this['noMatchDocuments'];
 
+  String get slashGroupBasic => this['slashGroupBasic'];
+
+  String get slashGroupList => this['slashGroupList'];
+
+  String get slashGroupEmbed => this['slashGroupEmbed'];
+
+  String get slashGroupOther => this['slashGroupOther'];
+
+  String get slashMenuNoResults => this['slashMenuNoResults'];
+
   String get noAddableTags => this['noAddableTags'];
   String get noDocumentsInTag => this['noDocumentsInTag'];
   String get noMatchTags => this['noMatchTags'];

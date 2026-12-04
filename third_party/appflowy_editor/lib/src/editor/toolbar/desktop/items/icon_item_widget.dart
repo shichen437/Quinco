@@ -29,10 +29,20 @@ class SVGIconItemWidget extends StatelessWidget {
         ? iconBuilder!(context)
         : EditorSvg(
             name: iconName,
-            color: isHighlight ? highlightColor : iconColor,
+            color: iconColor ?? (isHighlight ? highlightColor : null),
             width: iconSize.width,
             height: iconSize.height,
           );
+    if (isHighlight) {
+      child = Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: highlightColor,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: child,
+      );
+    }
     if (onPressed != null) {
       child = MouseRegion(
         cursor: SystemMouseCursors.click,
