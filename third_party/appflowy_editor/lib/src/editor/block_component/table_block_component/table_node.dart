@@ -198,9 +198,9 @@ class TableNode {
     EditorState? editorState,
     Transaction? transaction,
   }) {
-    // The extra 8 is because of paragraph padding
+    // 8 是段落预留空间，另外 8 是单元格上下内边距。
     double maxHeight = _cells
-        .map<double>((c) => c[row].children.first.rect.height + 8)
+        .map<double>((c) => c[row].children.first.rect.height + 16)
         .reduce(max);
 
     if (_cells[0][row].attributes[TableCellBlockKeys.height] != maxHeight &&

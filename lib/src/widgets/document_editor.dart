@@ -10,6 +10,7 @@ import 'package:quinco/src/editor/document_commands.dart';
 import 'package:quinco/src/editor/editor_overlay_panel.dart';
 import 'package:quinco/src/editor/math_block.dart';
 import 'package:quinco/src/editor/slash_menu_panel.dart';
+import 'package:quinco/src/editor/table_builders.dart';
 import 'package:quinco/src/editor/toolbar_items.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/repositories/document_repository.dart';
@@ -376,6 +377,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
       editable: !widget.readOnly,
       blockComponentBuilders: {
         ...standardBlockComponentBuilderMap,
+        ...buildTableComponentBuilders(Theme.of(context).colorScheme),
         DocRefBlockKeys.type: DocRefBlockComponentBuilder(
           resolveDoc: _resolveDoc,
           onOpenDocument: widget.onOpenDocument,

@@ -33,7 +33,7 @@ class _TableViewState extends State<TableView> {
   /// 表格外框圆角半径。
   ///
   /// 内部网格线仍是直线，四角由外层圆角边框 + [ClipRRect] 裁出弧度。
-  static const double _borderRadius = 6.0;
+  static const double _borderRadius = 8.0;
 
   @override
   Widget build(BuildContext context) {
