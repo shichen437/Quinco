@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "rust_lib_quinco"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "flutter_rust_bridge",

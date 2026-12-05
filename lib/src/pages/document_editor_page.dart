@@ -116,13 +116,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     return Align(
       alignment: Alignment.topCenter,
       child: Container(
-        width: _contentMaxWidth + kBlockGutterWidth,
+        width: _contentMaxWidth + kBlockGutterWidth * 2,
         padding: const EdgeInsets.only(top: 24, bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: kBlockGutterWidth),
+              padding: const EdgeInsets.symmetric(
+                horizontal: kBlockGutterWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -140,14 +142,19 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
               ),
             ),
             Expanded(
-              child: DocumentEditor(
-                docId: widget.document.id,
-                onOpenDocument: widget.onOpenDocument,
-                readOnly: widget.document.isLock,
+              child: Padding(
+                padding: const EdgeInsets.only(right: kBlockGutterWidth),
+                child: DocumentEditor(
+                  docId: widget.document.id,
+                  onOpenDocument: widget.onOpenDocument,
+                  readOnly: widget.document.isLock,
+                ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: kBlockGutterWidth),
+              padding: const EdgeInsets.symmetric(
+                horizontal: kBlockGutterWidth,
+              ),
               child: CollapsibleSection(
                 title: l10n.backlinks,
                 titlePadding: const EdgeInsets.symmetric(vertical: 6),
