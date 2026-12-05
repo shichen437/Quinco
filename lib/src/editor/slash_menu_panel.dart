@@ -275,7 +275,12 @@ class _SlashMenuPanelState extends EditorPanelState<SlashMenuPanel> {
   @override
   VoidCallback? get onClosePanel => widget.onClose;
 
+  @override
+  EditorState? get panelEditorState => widget.editorState;
+
   StreamSubscription<EditorTransactionValue>? _subscription;
+
+  final ScrollController _scrollController = ScrollController();
 
   String _query = '';
   int _selected = 0;
@@ -294,6 +299,7 @@ class _SlashMenuPanelState extends EditorPanelState<SlashMenuPanel> {
   @override
   void dispose() {
     _subscription?.cancel();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -340,38 +346,39 @@ class _SlashMenuPanelState extends EditorPanelState<SlashMenuPanel> {
         _query = query;
         _selected = 0;
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _scrollToSelected(0);
+        }
+      });
     }
   }
 
-  List<SelectionMenuItem> get _visibleItems {
+  List<(SlashMenuGroup, List<SelectionMenuItem>)> _visibleGroups() {
     final query = _query.trim().toLowerCase();
     return [
       for (final group in widget.groups)
-        ...group.items.where((item) {
-          if (query.isEmpty) {
-            return true;
-          }
-          return item.allKeywords.any((k) => k.contains(query));
-        }),
-    ];
+        (
+          group,
+          group.items.where((item) {
+            if (query.isEmpty) {
+              return true;
+            }
+            return item.allKeywords.any((k) => k.contains(query));
+          }).toList(growable: false),
+        ),
+    ].where((entry) => entry.$2.isNotEmpty).toList(growable: false);
   }
 
+  List<SelectionMenuItem> get _visibleItems =>
+      [for (final entry in _visibleGroups()) ...entry.$2];
+
   List<Widget> _buildChildren(AppLocalizations l10n) {
-    final query = _query.trim().toLowerCase();
     final children = <Widget>[];
     var ordinal = 0;
-    for (final group in widget.groups) {
-      final visible = group.items.where((item) {
-        if (query.isEmpty) {
-          return true;
-        }
-        return item.allKeywords.any((k) => k.contains(query));
-      }).toList(growable: false);
-      if (visible.isEmpty) {
-        continue;
-      }
+    for (final (group, items) in _visibleGroups()) {
       children.add(_buildHeader(group.kind, l10n));
-      for (final item in visible) {
+      for (final item in items) {
         children.add(_buildRow(item, ordinal));
         ordinal++;
       }
@@ -391,6 +398,51 @@ class _SlashMenuPanelState extends EditorPanelState<SlashMenuPanel> {
       return;
     }
     setState(() => _selected = index);
+    _scrollToSelected(index);
+  }
+
+  double _offsetOfOrdinal(int ordinal) {
+    var offset = 0.0;
+    var seen = 0;
+    for (final (_, items) in _visibleGroups()) {
+      if (ordinal < seen + items.length) {
+        return offset + _kHeaderHeight + (ordinal - seen) * _kRowHeight;
+      }
+      offset += _kHeaderHeight + items.length * _kRowHeight;
+      seen += items.length;
+    }
+    return offset;
+  }
+
+  void _scrollToSelected(int index) {
+    final controller = _scrollController;
+    if (!controller.hasClients) {
+      return;
+    }
+    final position = controller.position;
+    const margin = 8.0;
+    final top = _offsetOfOrdinal(index);
+    final bottom = top + _kRowHeight;
+    final viewTop = position.pixels;
+    final viewBottom = viewTop + position.viewportDimension;
+    double? target;
+    if (top - margin < viewTop) {
+      target = top - margin;
+    } else if (bottom + margin > viewBottom) {
+      target = bottom + margin - position.viewportDimension;
+    }
+    if (target == null) {
+      return;
+    }
+    target = target.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((target - position.pixels).abs() < 0.5) {
+      return;
+    }
+    controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+    );
   }
 
   @override
@@ -463,6 +515,7 @@ class _SlashMenuPanelState extends EditorPanelState<SlashMenuPanel> {
               constraints: const BoxConstraints(maxHeight: 420),
               child: ListView(
                 shrinkWrap: true,
+                controller: _scrollController,
                 padding: const EdgeInsets.only(bottom: 6),
                 children: children,
               ),

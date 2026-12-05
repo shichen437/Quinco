@@ -7,14 +7,22 @@ import 'package:flutter/widgets.dart';
 abstract class EditorPanelState<T extends StatefulWidget> extends State<T> {
   VoidCallback? get onClosePanel;
 
+  EditorState? get panelEditorState => null;
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_panelKeyHandler);
+    final editorState = panelEditorState;
+    if (editorState != null) {
+      editorState.service.keyboardService?.disableShortcuts();
+    }
   }
 
   @override
   void dispose() {
+    final editorState = panelEditorState;
+    editorState?.service.keyboardService?.enableShortcuts();
     HardwareKeyboard.instance.removeHandler(_panelKeyHandler);
     super.dispose();
   }

@@ -172,6 +172,9 @@ class _DocRefPanelState extends EditorPanelState<DocRefPanel> {
   @override
   VoidCallback? get onClosePanel => widget.onClose;
 
+  @override
+  EditorState? get panelEditorState => widget.editorState;
+
   late final StreamSubscription<EditorTransactionValue> _subscription;
 
   late List<Document> _docs;
