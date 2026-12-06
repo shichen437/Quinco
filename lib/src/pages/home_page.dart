@@ -19,7 +19,6 @@ import 'package:shadcn_flutter/shadcn_flutter.dart'
 import '../services/navigation_store.dart';
 import '../services/welcome_store.dart';
 import '../widgets/confirm_dialog.dart';
-import '../widgets/document_actions_fab.dart';
 import '../widgets/document_history_panel.dart';
 import '../widgets/error_toast.dart';
 import '../widgets/search_panel.dart';
@@ -201,6 +200,14 @@ class _HomePageState extends State<HomePage> {
                   canGoForward: _history.canGoForward,
                   onGoBack: _goBack,
                   onGoForward: _goForward,
+                  editorDocument: _editorDocument,
+                  onToggleFavorite: _toggleFavorite,
+                  onToggleLock: _toggleLock,
+                  onMoveToTrash: _moveEditorDocumentToTrash,
+                  onShowHistory: () {
+                    final doc = _editorDocument;
+                    if (doc != null) _showDocumentHistory(doc);
+                  },
                 ),
                 Expanded(
                   child: Row(
@@ -624,30 +631,11 @@ class _HomePageState extends State<HomePage> {
     }
     final editorDocument = _editorDocument;
     if (editorDocument != null) {
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: DocumentEditorPage(
-              key: ValueKey('editor-${editorDocument.id}-$_editorReloadToken'),
-              document: editorDocument,
-              onTitleChanged: _onEditorTitleChanged,
-              onOpenDocument: _openDocumentById,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: DocumentActionsFab(
-                document: editorDocument,
-                onToggleFavorite: _toggleFavorite,
-                onToggleLock: _toggleLock,
-                onMoveToTrash: _moveEditorDocumentToTrash,
-                onShowHistory: () => _showDocumentHistory(editorDocument),
-              ),
-            ),
-          ),
-        ],
+      return DocumentEditorPage(
+        key: ValueKey('editor-${editorDocument.id}-$_editorReloadToken'),
+        document: editorDocument,
+        onTitleChanged: _onEditorTitleChanged,
+        onOpenDocument: _openDocumentById,
       );
     }
     switch (_destination) {
