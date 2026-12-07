@@ -45,3 +45,46 @@ class Tag {
           createdAt == other.createdAt &&
           updatedAt == other.updatedAt;
 }
+
+class TagUsage {
+  final PlatformInt64 id;
+  final PlatformInt64 wid;
+  final String name;
+  final String color;
+  final String createdAt;
+  final String? updatedAt;
+  final PlatformInt64 docCount;
+
+  const TagUsage({
+    required this.id,
+    required this.wid,
+    required this.name,
+    required this.color,
+    required this.createdAt,
+    this.updatedAt,
+    required this.docCount,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      wid.hashCode ^
+      name.hashCode ^
+      color.hashCode ^
+      createdAt.hashCode ^
+      updatedAt.hashCode ^
+      docCount.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TagUsage &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          wid == other.wid &&
+          name == other.name &&
+          color == other.color &&
+          createdAt == other.createdAt &&
+          updatedAt == other.updatedAt &&
+          docCount == other.docCount;
+}

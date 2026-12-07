@@ -15,6 +15,7 @@ abstract class QuincoBackend {
     required int offset,
     required int limit,
   });
+  Future<DocumentOverview> documentOverview({int? wid});
   Future<Document> documentInit({
     int? wid,
     String? title,
@@ -98,6 +99,10 @@ class FrbQuincoBackend implements QuincoBackend {
     required int limit,
   }) =>
       frb.documentListPage(wid: wid, offset: offset, limit: limit);
+
+  @override
+  Future<DocumentOverview> documentOverview({int? wid}) =>
+      frb.documentOverview(wid: wid);
 
   @override
   Future<Document> documentInit({

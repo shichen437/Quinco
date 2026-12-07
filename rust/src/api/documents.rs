@@ -1,7 +1,8 @@
 use crate::common::db;
 use crate::common::error::AppError;
 use crate::domain::document::{
-    self, Document, DocumentContent, DocumentPage, DocumentVersion, DocumentVersionContent,
+    self, Document, DocumentContent, DocumentOverview, DocumentPage, DocumentVersion,
+    DocumentVersionContent,
 };
 use crate::domain::graph::GraphData;
 use crate::domain::tag::{self, Tag};
@@ -17,6 +18,10 @@ pub async fn document_list_page(
     limit: i64,
 ) -> Result<DocumentPage, AppError> {
     db::with_conn(|conn| repository::document::list_page(conn, wid, offset, limit))
+}
+
+pub async fn document_overview(wid: Option<i64>) -> Result<DocumentOverview, AppError> {
+    db::with_conn(|conn| repository::document::overview(conn, wid))
 }
 
 pub async fn document_init(

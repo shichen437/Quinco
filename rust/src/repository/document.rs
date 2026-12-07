@@ -4,9 +4,9 @@ use rusqlite::{params_from_iter, Connection, MappedRows, OptionalExtension, Row}
 
 use crate::common::error::AppResult;
 use crate::common::now;
-use crate::domain::document::{Document, DocumentContent, DocumentPage};
+use crate::domain::document::{Document, DocumentContent, DocumentOverview, DocumentPage};
 use crate::domain::graph::{GraphData, GraphEdge, GraphNode};
-use crate::domain::tag::Tag;
+use crate::domain::tag::{Tag, TagUsage};
 use crate::repository::workspace::resolve_wid;
 
 const COLUMNS: &str =
@@ -133,6 +133,76 @@ pub fn trash_page(
     Ok(DocumentPage {
         items: collect_documents(rows)?,
         total,
+    })
+}
+
+pub const OVERVIEW_RECENT_LIMIT: i64 = 7;
+pub const OVERVIEW_TAG_LIMIT: i64 = 7;
+
+pub fn overview(conn: &Connection, wid: Option<i64>) -> AppResult<DocumentOverview> {
+    let wid = resolve_wid(conn, wid)?;
+
+    let total = count_by_deleted(conn, wid, false)?;
+    let trash_total = count_by_deleted(conn, wid, true)?;
+    let favorite_total: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0 AND is_favorite = 1",
+        [wid],
+        |row| row.get(0),
+    )?;
+    let cutoff = (chrono::Local::now() - chrono::Duration::days(7))
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string();
+    let recent_total: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0 AND created_at >= ?2",
+        rusqlite::params![wid, cutoff],
+        |row| row.get(0),
+    )?;
+
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0
+         ORDER BY COALESCE(updated_at, created_at) DESC, id DESC
+         LIMIT ?2"
+    ))?;
+    let rows = stmt.query_map(rusqlite::params![wid, OVERVIEW_RECENT_LIMIT], map_row)?;
+    let recent_documents = collect_documents(rows)?;
+
+    let mut stmt = conn.prepare(
+        "SELECT t.id, t.wid, t.name, t.color, t.created_at, t.updated_at,
+                COUNT(d.id) AS doc_count
+         FROM note_tags t
+         LEFT JOIN note_tags_link l ON l.tag_id = t.id
+         LEFT JOIN note_documents d ON d.id = l.doc_id AND d.is_delete = 0
+         WHERE t.wid = ?1
+         GROUP BY t.id
+         ORDER BY doc_count DESC, t.id ASC
+         LIMIT ?2",
+    )?;
+    let rows = stmt.query_map(rusqlite::params![wid, OVERVIEW_TAG_LIMIT], |row| {
+        Ok(TagUsage {
+            id: row.get(0)?,
+            wid: row.get(1)?,
+            name: row.get(2)?,
+            color: row.get(3)?,
+            created_at: row.get(4)?,
+            updated_at: row.get(5)?,
+            doc_count: row.get(6)?,
+        })
+    })?;
+    let mut top_tags = Vec::new();
+    for row in rows {
+        top_tags.push(row?);
+    }
+
+    Ok(DocumentOverview {
+        total,
+        recent_total,
+        favorite_total,
+        trash_total,
+        recent_documents,
+        top_tags,
     })
 }
 
@@ -513,6 +583,39 @@ mod tests {
         assert!(parse_doc_ref_targets("not json").is_empty());
         assert!(parse_doc_ref_targets("[]").is_empty());
         assert!(parse_doc_ref_targets(r#"{"document":{}}"#).is_empty());
+    }
+
+    #[test]
+    fn overview_counts_limits_and_orders_top_tags() {
+        let mut conn = memory_conn();
+        let wid = crate::repository::workspace::insert(&conn, "测试空间", true).unwrap();
+
+        let mut ids = Vec::new();
+        for i in 0..10 {
+            ids.push(insert(&conn, wid, Some(&format!("文档{i}")), None).unwrap());
+        }
+        set_favorite(&conn, &ids[0], true).unwrap();
+        set_favorite(&conn, &ids[1], true).unwrap();
+        move_to_trash(&conn, &ids[2]).unwrap();
+
+        crate::domain::tag::create(&mut conn, Some(wid), "标签A", None).unwrap();
+        crate::domain::tag::create(&mut conn, Some(wid), "标签B", None).unwrap();
+        for id in ids.iter().take(3) {
+            crate::domain::tag::add_to_document(&mut conn, id, "标签A", None).unwrap();
+        }
+        crate::domain::tag::add_to_document(&mut conn, &ids[3], "标签B", None).unwrap();
+
+        let overview = overview(&conn, Some(wid)).unwrap();
+        assert_eq!(overview.total, 9);
+        assert_eq!(overview.trash_total, 1);
+        assert_eq!(overview.favorite_total, 2);
+        assert_eq!(overview.recent_total, 9);
+        assert_eq!(overview.recent_documents.len(), 7);
+        assert_eq!(overview.top_tags.len(), 2);
+        assert_eq!(overview.top_tags[0].name, "标签A");
+        assert_eq!(overview.top_tags[0].doc_count, 2);
+        assert_eq!(overview.top_tags[1].name, "标签B");
+        assert_eq!(overview.top_tags[1].doc_count, 1);
     }
 
     #[test]

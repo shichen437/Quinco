@@ -16,6 +16,17 @@ pub struct Tag {
     pub updated_at: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct TagUsage {
+    pub id: i64,
+    pub wid: i64,
+    pub name: String,
+    pub color: String,
+    pub created_at: String,
+    pub updated_at: Option<String>,
+    pub doc_count: i64,
+}
+
 pub fn create(
     conn: &mut Connection,
     wid: Option<i64>,

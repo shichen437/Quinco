@@ -24,6 +24,9 @@ Future<DocumentPage> documentListPage({
   limit: limit,
 );
 
+Future<DocumentOverview> documentOverview({PlatformInt64? wid}) =>
+    RustLib.instance.api.crateApiDocumentsDocumentOverview(wid: wid);
+
 Future<Document> documentInit({
   PlatformInt64? wid,
   String? title,

@@ -29,6 +29,11 @@ class DocumentRepository {
         action: '加载文档分页',
       );
 
+  Future<DocumentOverview> overview({int? wid}) => _guard(
+        () => _backend.documentOverview(wid: wid),
+        action: '加载工作台数据',
+      );
+
   Future<List<Document>> search({
     int? wid,
     String query = '',

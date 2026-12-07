@@ -122,6 +122,16 @@ abstract class AppLocalizations {
 
   String get allDocuments => this['allDocuments'];
 
+  String get home => this['home'];
+
+  String get totalDocuments => this['totalDocuments'];
+
+  String get newIn7Days => this['newIn7Days'];
+
+  String get recentModified => this['recentModified'];
+
+  String get commonTags => this['commonTags'];
+
   String get allTags => this['allTags'];
 
   String get favorites => this['favorites'];
@@ -325,6 +335,19 @@ abstract class AppLocalizations {
 
   String get justNow => this['justNow'];
 
+  String greeting(int hour) {
+    final key = hour < 6
+        ? 'greetingDawn'
+        : hour < 12
+        ? 'greetingMorning'
+        : hour < 14
+        ? 'greetingNoon'
+        : hour < 18
+        ? 'greetingAfternoon'
+        : 'greetingEvening';
+    return this[key];
+  }
+
   String minutesAgo(int minutes) => _format('minutesAgo', {'count': minutes});
 
   String hoursAgo(int hours) => _format('hoursAgo', {'count': hours});
@@ -522,12 +545,6 @@ abstract class AppLocalizations {
   String get bootstrapFailed => this['bootstrapFailed'];
 
   String get bootstrapHint => this['bootstrapHint'];
-
-  String get welcomeTitle => this['welcomeTitle'];
-
-  String get welcomeStart => this['welcomeStart'];
-
-  String get welcomeMoreShortcuts => this['welcomeMoreShortcuts'];
 
   String get restoreAutoBackupFailed => this['restoreAutoBackupFailed'];
 }

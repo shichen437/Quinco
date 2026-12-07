@@ -38,6 +38,16 @@ class AppLocalizationsEn extends AppLocalizations {
     'data': 'Data',
     'about': 'About',
     'allDocuments': 'All documents',
+    'home': 'Home',
+    'totalDocuments': 'Total documents',
+    'newIn7Days': 'Last 7 days',
+    'recentModified': 'Recently modified',
+    'commonTags': 'Common tags',
+    'greetingDawn': 'Up late',
+    'greetingMorning': 'Good morning',
+    'greetingNoon': 'Good noon',
+    'greetingAfternoon': 'Good afternoon',
+    'greetingEvening': 'Good evening',
     'allTags': 'All tags',
     'favorites': 'Favorites',
     'newDocument': 'New document',
@@ -244,10 +254,6 @@ class AppLocalizationsEn extends AppLocalizations {
     'feedbackAfter': ' your feedback!',
     'bootstrapFailed': 'Quinco failed to start',
     'bootstrapHint': 'Try restarting the app. If the problem persists, check disk permissions and free space for the app data directory.',
-    'welcomeTitle': 'Welcome',
-    'welcomeStart': 'Get Started',
-    'welcomeMoreShortcuts':
-        'More shortcuts are available under Settings → Shortcuts',
     'restoreAutoBackupFailed':
         'Automatic backup before restore failed; restore canceled',
   };

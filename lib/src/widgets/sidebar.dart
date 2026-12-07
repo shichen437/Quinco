@@ -91,6 +91,12 @@ class _SidebarState extends State<Sidebar> {
             _WorkspaceButton(controller: controller),
             const SizedBox(height: 10),
             _NavRow(
+              icon: LucideIcons.house,
+              label: l10n.home,
+              selected: selected == NavDestination.home,
+              onTap: () => widget.onSelect(NavDestination.home),
+            ),
+            _NavRow(
               icon: LucideIcons.files,
               label: l10n.allDocuments,
               selected: selected == NavDestination.documents,

@@ -59,6 +59,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DocumentContent dco_decode_document_content(dynamic raw);
 
   @protected
+  DocumentOverview dco_decode_document_overview(dynamic raw);
+
+  @protected
   DocumentPage dco_decode_document_page(dynamic raw);
 
   @protected
@@ -101,6 +104,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Tag> dco_decode_list_tag(dynamic raw);
 
   @protected
+  List<TagUsage> dco_decode_list_tag_usage(dynamic raw);
+
+  @protected
   List<Workspace> dco_decode_list_workspace(dynamic raw);
 
   @protected
@@ -111,6 +117,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Tag dco_decode_tag(dynamic raw);
+
+  @protected
+  TagUsage dco_decode_tag_usage(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -144,6 +153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DocumentContent sse_decode_document_content(SseDeserializer deserializer);
+
+  @protected
+  DocumentOverview sse_decode_document_overview(SseDeserializer deserializer);
 
   @protected
   DocumentPage sse_decode_document_page(SseDeserializer deserializer);
@@ -192,6 +204,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Tag> sse_decode_list_tag(SseDeserializer deserializer);
 
   @protected
+  List<TagUsage> sse_decode_list_tag_usage(SseDeserializer deserializer);
+
+  @protected
   List<Workspace> sse_decode_list_workspace(SseDeserializer deserializer);
 
   @protected
@@ -202,6 +217,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Tag sse_decode_tag(SseDeserializer deserializer);
+
+  @protected
+  TagUsage sse_decode_tag_usage(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -239,6 +257,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_document_content(
     DocumentContent self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_document_overview(
+    DocumentOverview self,
     SseSerializer serializer,
   );
 
@@ -303,6 +327,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_tag(List<Tag> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tag_usage(List<TagUsage> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_workspace(
     List<Workspace> self,
     SseSerializer serializer,
@@ -319,6 +346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tag(Tag self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tag_usage(TagUsage self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);

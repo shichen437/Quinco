@@ -84,7 +84,8 @@ class TopBar extends StatelessWidget {
         _leading +
         _trafficWidth +
         (expanded ? expandedTriggerLeft : collapsedTriggerLeft) +
-        _buttonSize;
+        _buttonSize +
+        _navGap;
 
     return Listener(
       behavior: HitTestBehavior.opaque,

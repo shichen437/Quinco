@@ -1,6 +1,7 @@
 use rusqlite::Connection;
 
 use crate::common::error::{AppError, AppResult};
+use crate::domain::tag::TagUsage;
 use crate::repository as repo;
 
 #[derive(Debug, Clone)]
@@ -43,6 +44,16 @@ pub struct DocumentVersion {
 #[derive(Debug, Clone)]
 pub struct DocumentVersionContent {
     pub content: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct DocumentOverview {
+    pub total: i64,
+    pub recent_total: i64,
+    pub favorite_total: i64,
+    pub trash_total: i64,
+    pub recent_documents: Vec<Document>,
+    pub top_tags: Vec<TagUsage>,
 }
 
 pub const MAX_AUTO_VERSIONS: usize = 50;

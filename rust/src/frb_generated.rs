@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1763521764;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -706507328;
 
 // Section: executor
 
@@ -746,6 +746,42 @@ fn wire__crate__api__documents__document_move_to_trash_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::documents::document_move_to_trash(api_id).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__documents__document_overview_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "document_overview",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_wid = <Option<i64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::common::error::AppError>(
+                    (move || async move {
+                        let output_ok = crate::api::documents::document_overview(api_wid).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1918,6 +1954,27 @@ impl SseDecode for crate::domain::document::DocumentContent {
     }
 }
 
+impl SseDecode for crate::domain::document::DocumentOverview {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_total = <i64>::sse_decode(deserializer);
+        let mut var_recentTotal = <i64>::sse_decode(deserializer);
+        let mut var_favoriteTotal = <i64>::sse_decode(deserializer);
+        let mut var_trashTotal = <i64>::sse_decode(deserializer);
+        let mut var_recentDocuments =
+            <Vec<crate::domain::document::Document>>::sse_decode(deserializer);
+        let mut var_topTags = <Vec<crate::domain::tag::TagUsage>>::sse_decode(deserializer);
+        return crate::domain::document::DocumentOverview {
+            total: var_total,
+            recent_total: var_recentTotal,
+            favorite_total: var_favoriteTotal,
+            trash_total: var_trashTotal,
+            recent_documents: var_recentDocuments,
+            top_tags: var_topTags,
+        };
+    }
+}
+
 impl SseDecode for crate::domain::document::DocumentPage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2090,6 +2147,18 @@ impl SseDecode for Vec<crate::domain::tag::Tag> {
     }
 }
 
+impl SseDecode for Vec<crate::domain::tag::TagUsage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::domain::tag::TagUsage>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::domain::workspace::Workspace> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2142,6 +2211,28 @@ impl SseDecode for crate::domain::tag::Tag {
             color: var_color,
             created_at: var_createdAt,
             updated_at: var_updatedAt,
+        };
+    }
+}
+
+impl SseDecode for crate::domain::tag::TagUsage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <i64>::sse_decode(deserializer);
+        let mut var_wid = <i64>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_color = <String>::sse_decode(deserializer);
+        let mut var_createdAt = <String>::sse_decode(deserializer);
+        let mut var_updatedAt = <Option<String>>::sse_decode(deserializer);
+        let mut var_docCount = <i64>::sse_decode(deserializer);
+        return crate::domain::tag::TagUsage {
+            id: var_id,
+            wid: var_wid,
+            name: var_name,
+            color: var_color,
+            created_at: var_createdAt,
+            updated_at: var_updatedAt,
+            doc_count: var_docCount,
         };
     }
 }
@@ -2257,61 +2348,64 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         20 => {
+            wire__crate__api__documents__document_overview_impl(port, ptr, rust_vec_len, data_len)
+        }
+        21 => {
             wire__crate__api__documents__document_remove_tag_impl(port, ptr, rust_vec_len, data_len)
         }
-        21 => wire__crate__api__documents__document_restore_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__documents__document_set_content_impl(
+        22 => wire__crate__api__documents__document_restore_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__documents__document_set_content_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        23 => {
+        24 => {
             wire__crate__api__documents__document_set_emoji_impl(port, ptr, rust_vec_len, data_len)
         }
-        24 => wire__crate__api__documents__document_set_favorite_impl(
+        25 => wire__crate__api__documents__document_set_favorite_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => {
+        26 => {
             wire__crate__api__documents__document_set_lock_impl(port, ptr, rust_vec_len, data_len)
         }
-        26 => {
+        27 => {
             wire__crate__api__documents__document_set_title_impl(port, ptr, rust_vec_len, data_len)
         }
-        27 => wire__crate__api__documents__document_tags_impl(port, ptr, rust_vec_len, data_len),
-        28 => {
+        28 => wire__crate__api__documents__document_tags_impl(port, ptr, rust_vec_len, data_len),
+        29 => {
             wire__crate__api__documents__document_trash_list_impl(port, ptr, rust_vec_len, data_len)
         }
-        29 => {
+        30 => {
             wire__crate__api__documents__document_trash_page_impl(port, ptr, rust_vec_len, data_len)
         }
-        31 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__system__init_db_path_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__settings__settings_load_impl(port, ptr, rust_vec_len, data_len),
-        34 => {
+        32 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__system__init_db_path_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__settings__settings_load_impl(port, ptr, rust_vec_len, data_len),
+        35 => {
             wire__crate__api__settings__settings_set_theme_impl(port, ptr, rust_vec_len, data_len)
         }
-        35 => wire__crate__api__tags__tag_create_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__tags__tag_delete_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__tags__tag_documents_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__tags__tag_list_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__tags__tag_update_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__workspace__workspace_create_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__workspace__workspace_delete_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__workspace__workspace_get_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__workspace__workspace_list_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__workspace__workspace_rename_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__workspace__workspace_reset_impl(port, ptr, rust_vec_len, data_len),
-        46 => {
+        36 => wire__crate__api__tags__tag_create_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__tags__tag_delete_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__tags__tag_documents_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__tags__tag_list_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__tags__tag_update_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__workspace__workspace_create_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__workspace__workspace_delete_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__workspace__workspace_get_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__workspace__workspace_list_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__workspace__workspace_rename_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__workspace__workspace_reset_impl(port, ptr, rust_vec_len, data_len),
+        47 => {
             wire__crate__api__workspace__workspace_set_color_impl(port, ptr, rust_vec_len, data_len)
         }
-        47 => {
+        48 => {
             wire__crate__api__workspace__workspace_set_emoji_impl(port, ptr, rust_vec_len, data_len)
         }
-        48 => wire__crate__api__workspace__workspace_switch_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__workspace__workspace_switch_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2324,7 +2418,7 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        30 => wire__crate__api__simple__greet_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__simple__greet_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2440,6 +2534,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::domain::document::DocumentContent>
     for crate::domain::document::DocumentContent
 {
     fn into_into_dart(self) -> crate::domain::document::DocumentContent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::domain::document::DocumentOverview {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.total.into_into_dart().into_dart(),
+            self.recent_total.into_into_dart().into_dart(),
+            self.favorite_total.into_into_dart().into_dart(),
+            self.trash_total.into_into_dart().into_dart(),
+            self.recent_documents.into_into_dart().into_dart(),
+            self.top_tags.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::domain::document::DocumentOverview
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::domain::document::DocumentOverview>
+    for crate::domain::document::DocumentOverview
+{
+    fn into_into_dart(self) -> crate::domain::document::DocumentOverview {
         self
     }
 }
@@ -2592,6 +2711,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::domain::tag::Tag> for crate::domai
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::domain::tag::TagUsage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.wid.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.color.into_into_dart().into_dart(),
+            self.created_at.into_into_dart().into_dart(),
+            self.updated_at.into_into_dart().into_dart(),
+            self.doc_count.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::domain::tag::TagUsage {}
+impl flutter_rust_bridge::IntoIntoDart<crate::domain::tag::TagUsage>
+    for crate::domain::tag::TagUsage
+{
+    fn into_into_dart(self) -> crate::domain::tag::TagUsage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::domain::workspace::Workspace {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2688,6 +2830,18 @@ impl SseEncode for crate::domain::document::DocumentContent {
         <String>::sse_encode(self.doc_id, serializer);
         <Option<String>>::sse_encode(self.content, serializer);
         <Option<String>>::sse_encode(self.plain_text, serializer);
+    }
+}
+
+impl SseEncode for crate::domain::document::DocumentOverview {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.total, serializer);
+        <i64>::sse_encode(self.recent_total, serializer);
+        <i64>::sse_encode(self.favorite_total, serializer);
+        <i64>::sse_encode(self.trash_total, serializer);
+        <Vec<crate::domain::document::Document>>::sse_encode(self.recent_documents, serializer);
+        <Vec<crate::domain::tag::TagUsage>>::sse_encode(self.top_tags, serializer);
     }
 }
 
@@ -2818,6 +2972,16 @@ impl SseEncode for Vec<crate::domain::tag::Tag> {
     }
 }
 
+impl SseEncode for Vec<crate::domain::tag::TagUsage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::domain::tag::TagUsage>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::domain::workspace::Workspace> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2857,6 +3021,19 @@ impl SseEncode for crate::domain::tag::Tag {
         <String>::sse_encode(self.color, serializer);
         <String>::sse_encode(self.created_at, serializer);
         <Option<String>>::sse_encode(self.updated_at, serializer);
+    }
+}
+
+impl SseEncode for crate::domain::tag::TagUsage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.id, serializer);
+        <i64>::sse_encode(self.wid, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.color, serializer);
+        <String>::sse_encode(self.created_at, serializer);
+        <Option<String>>::sse_encode(self.updated_at, serializer);
+        <i64>::sse_encode(self.doc_count, serializer);
     }
 }
 

@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'tag.dart';
+
 class Document {
   final String id;
   final PlatformInt64 wid;
@@ -84,6 +86,45 @@ class DocumentContent {
           docId == other.docId &&
           content == other.content &&
           plainText == other.plainText;
+}
+
+class DocumentOverview {
+  final PlatformInt64 total;
+  final PlatformInt64 recentTotal;
+  final PlatformInt64 favoriteTotal;
+  final PlatformInt64 trashTotal;
+  final List<Document> recentDocuments;
+  final List<TagUsage> topTags;
+
+  const DocumentOverview({
+    required this.total,
+    required this.recentTotal,
+    required this.favoriteTotal,
+    required this.trashTotal,
+    required this.recentDocuments,
+    required this.topTags,
+  });
+
+  @override
+  int get hashCode =>
+      total.hashCode ^
+      recentTotal.hashCode ^
+      favoriteTotal.hashCode ^
+      trashTotal.hashCode ^
+      recentDocuments.hashCode ^
+      topTags.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DocumentOverview &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          recentTotal == other.recentTotal &&
+          favoriteTotal == other.favoriteTotal &&
+          trashTotal == other.trashTotal &&
+          recentDocuments == other.recentDocuments &&
+          topTags == other.topTags;
 }
 
 class DocumentPage {
