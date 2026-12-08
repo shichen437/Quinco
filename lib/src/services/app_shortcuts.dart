@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 
 enum AppShortcutId {
-  home,
+  workbench,
   allDocuments,
   newDocument,
   searchPanel,
@@ -33,9 +33,9 @@ class AppShortcut {
 
   static const List<AppShortcut> values = <AppShortcut>[
     AppShortcut(
-      id: AppShortcutId.home,
+      id: AppShortcutId.workbench,
       logicalKey: LogicalKeyboardKey.keyH,
-      labelKey: 'shortcutHome',
+      labelKey: 'shortcutWorkbench',
     ),
     AppShortcut(
       id: AppShortcutId.allDocuments,

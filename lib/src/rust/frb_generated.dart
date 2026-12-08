@@ -6,6 +6,7 @@
 import 'api/documents.dart';
 import 'api/settings.dart';
 import 'api/simple.dart';
+import 'api/space_checkup.dart';
 import 'api/system.dart';
 import 'api/tags.dart';
 import 'api/workspace.dart';
@@ -17,6 +18,7 @@ import 'dart:convert';
 
 import 'domain/document.dart';
 import 'domain/graph.dart';
+import 'domain/space_checkup.dart';
 import 'domain/tag.dart';
 import 'domain/workspace.dart';
 import 'frb_generated.dart';
@@ -80,7 +82,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -706507328;
+  int get rustContentHash => 473118779;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -217,6 +219,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<AppSettings> crateApiSettingsSettingsSetTheme({
     required AppTheme theme,
+  });
+
+  Future<SpaceCheckupStats> crateApiSpaceCheckupSpaceCheckup({
+    PlatformInt64? wid,
   });
 
   Future<Tag> crateApiTagsTagCreate({
@@ -1363,6 +1369,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "settings_set_theme", argNames: ["theme"]);
 
   @override
+  Future<SpaceCheckupStats> crateApiSpaceCheckupSpaceCheckup({
+    PlatformInt64? wid,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_box_autoadd_i_64(wid, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_space_checkup_stats,
+          decodeErrorData: sse_decode_app_error,
+        ),
+        constMeta: kCrateApiSpaceCheckupSpaceCheckupConstMeta,
+        argValues: [wid],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSpaceCheckupSpaceCheckupConstMeta =>
+      const TaskConstMeta(debugName: "space_checkup", argNames: ["wid"]);
+
+  @override
   Future<Tag> crateApiTagsTagCreate({
     PlatformInt64? wid,
     required String name,
@@ -1378,7 +1414,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1408,7 +1444,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1436,7 +1472,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1464,7 +1500,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1498,7 +1534,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 41,
             port: port_,
           );
         },
@@ -1528,7 +1564,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1556,7 +1592,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 43,
             port: port_,
           );
         },
@@ -1584,7 +1620,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 44,
             port: port_,
           );
         },
@@ -1611,7 +1647,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1643,7 +1679,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1674,7 +1710,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1706,7 +1742,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1741,7 +1777,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 49,
             port: port_,
           );
         },
@@ -1772,7 +1808,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 50,
             port: port_,
           );
         },
@@ -2030,6 +2066,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
+  SpaceCheckupStats dco_decode_space_checkup_stats(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SpaceCheckupStats(
+      orphanDocuments: dco_decode_i_64(arr[0]),
+      orphanTags: dco_decode_i_64(arr[1]),
+      emptyDocuments: dco_decode_i_64(arr[2]),
+      untitledDocuments: dco_decode_i_64(arr[3]),
+    );
   }
 
   @protected
@@ -2392,6 +2442,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SpaceCheckupStats sse_decode_space_checkup_stats(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_orphanDocuments = sse_decode_i_64(deserializer);
+    var var_orphanTags = sse_decode_i_64(deserializer);
+    var var_emptyDocuments = sse_decode_i_64(deserializer);
+    var var_untitledDocuments = sse_decode_i_64(deserializer);
+    return SpaceCheckupStats(
+      orphanDocuments: var_orphanDocuments,
+      orphanTags: var_orphanTags,
+      emptyDocuments: var_emptyDocuments,
+      untitledDocuments: var_untitledDocuments,
+    );
+  }
+
+  @protected
   Tag sse_decode_tag(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_i_64(deserializer);
@@ -2720,6 +2787,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (self != null) {
       sse_encode_box_autoadd_i_64(self, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_space_checkup_stats(
+    SpaceCheckupStats self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.orphanDocuments, serializer);
+    sse_encode_i_64(self.orphanTags, serializer);
+    sse_encode_i_64(self.emptyDocuments, serializer);
+    sse_encode_i_64(self.untitledDocuments, serializer);
   }
 
   @protected

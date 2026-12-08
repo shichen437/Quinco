@@ -92,7 +92,7 @@ class _SidebarState extends State<Sidebar> {
             const SizedBox(height: 10),
             _NavRow(
               icon: LucideIcons.house,
-              label: l10n.home,
+              label: l10n.workbench,
               selected: selected == NavDestination.home,
               onTap: () => widget.onSelect(NavDestination.home),
             ),

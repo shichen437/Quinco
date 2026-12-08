@@ -4,6 +4,7 @@ import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/repositories/repositories.dart';
 import 'package:quinco/src/rust/domain/document.dart';
+import 'package:quinco/src/rust/domain/space_checkup.dart';
 import 'package:quinco/src/rust/domain/tag.dart';
 import 'package:quinco/src/utils/formatters.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
@@ -11,8 +12,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart'
 
 import '../widgets/tag_colors.dart';
 
-class MainPage extends StatefulWidget {
-  const MainPage({
+class WorkbenchPage extends StatefulWidget {
+  const WorkbenchPage({
     super.key,
     required this.wid,
     required this.onOpenDocument,
@@ -20,6 +21,7 @@ class MainPage extends StatefulWidget {
     this.onShowAllDocuments,
     this.onShowTrash,
     this.loadOverview,
+    this.loadCheckup,
   });
 
   final int? wid;
@@ -34,16 +36,20 @@ class MainPage extends StatefulWidget {
 
   final Future<DocumentOverview> Function(int? wid)? loadOverview;
 
+  final Future<SpaceCheckupStats> Function(int? wid)? loadCheckup;
+
   @override
-  State<MainPage> createState() => _MainPageState();
+  State<WorkbenchPage> createState() => _WorkbenchPageState();
 }
 
-class _MainPageState extends State<MainPage> {
+class _WorkbenchPageState extends State<WorkbenchPage> {
   AppLocalizations get _l10n =>
       AppLocalizations.instance ?? const AppLocalizationsZh();
 
   DocumentOverview? _overview;
+  SpaceCheckupStats? _checkup;
   bool _loading = false;
+  bool _refreshing = false;
   String? _error;
 
   @override
@@ -53,15 +59,19 @@ class _MainPageState extends State<MainPage> {
   }
 
   @override
-  void didUpdateWidget(covariant MainPage oldWidget) {
+  void didUpdateWidget(covariant WorkbenchPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.wid != widget.wid) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
     setState(() {
-      _loading = true;
-      _error = null;
+      if (silent) {
+        _refreshing = true;
+      } else {
+        _loading = true;
+        _error = null;
+      }
     });
     try {
       final data = await (widget.loadOverview ?? _defaultLoadOverview)(
@@ -79,10 +89,27 @@ class _MainPageState extends State<MainPage> {
         _loading = false;
       });
     }
+    await _reloadCheckup();
+  }
+
+  Future<void> _reloadCheckup() async {
+    try {
+      final stats = await (widget.loadCheckup ?? _defaultLoadCheckup)(
+        widget.wid,
+      );
+      if (!mounted) return;
+      setState(() => _checkup = stats);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
   }
 
   Future<DocumentOverview> _defaultLoadOverview(int? wid) =>
       Repositories.frb.document.overview(wid: wid);
+
+  Future<SpaceCheckupStats> _defaultLoadCheckup(int? wid) =>
+      Repositories.frb.document.spaceCheckup(wid: wid);
 
   @override
   Widget build(BuildContext context) {
@@ -175,6 +202,40 @@ class _MainPageState extends State<MainPage> {
                       label: l10n.trash,
                       value: overview.trashTotal,
                       onTap: widget.onShowTrash,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                _SpaceCheckupCard(
+                  columns: columns,
+                  spacing: spacing,
+                  title: l10n.spaceCheckup,
+                  healthyLabel: l10n.spaceCheckupHealthy,
+                  warningLabel: l10n.spaceCheckupWarning,
+                  criticalLabel: l10n.spaceCheckupCritical,
+                  refreshTooltip: l10n.spaceCheckupRefresh,
+                  refreshing: _refreshing,
+                  onRefresh: () => _load(silent: true),
+                  items: [
+                    _CheckupItemData(
+                      icon: LucideIcons.unlink,
+                      label: l10n.orphanDocuments,
+                      value: _checkup?.orphanDocuments.toInt() ?? 0,
+                    ),
+                    _CheckupItemData(
+                      icon: LucideIcons.tag,
+                      label: l10n.orphanTags,
+                      value: _checkup?.orphanTags.toInt() ?? 0,
+                    ),
+                    _CheckupItemData(
+                      icon: LucideIcons.file_minus,
+                      label: l10n.emptyDocuments,
+                      value: _checkup?.emptyDocuments.toInt() ?? 0,
+                    ),
+                    _CheckupItemData(
+                      icon: LucideIcons.file_pen,
+                      label: l10n.untitledDocuments,
+                      value: _checkup?.untitledDocuments.toInt() ?? 0,
                     ),
                   ],
                 ),
@@ -503,6 +564,221 @@ class _TagUsageRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+const Color _checkupHealthyColor = Color(0xFF16A34A);
+const Color _checkupWarningColor = Color(0xFFF59E0B);
+const Color _checkupCriticalColor = Color(0xFFDC2626);
+
+Color? _checkupValueColor(int value) {
+  if (value >= 10) return _checkupCriticalColor;
+  if (value > 3) return _checkupWarningColor;
+  return null;
+}
+
+class _CheckupItemData {
+  const _CheckupItemData({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final int value;
+}
+
+class _SpaceCheckupCard extends StatelessWidget {
+  const _SpaceCheckupCard({
+    required this.columns,
+    required this.spacing,
+    required this.title,
+    required this.healthyLabel,
+    required this.warningLabel,
+    required this.criticalLabel,
+    required this.refreshTooltip,
+    required this.items,
+    this.refreshing = false,
+    this.onRefresh,
+  });
+
+  final int columns;
+  final double spacing;
+  final String title;
+  final String healthyLabel;
+  final String warningLabel;
+  final String criticalLabel;
+  final String refreshTooltip;
+  final List<_CheckupItemData> items;
+  final bool refreshing;
+  final VoidCallback? onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    var warningCount = 0;
+    var criticalCount = 0;
+    for (final item in items) {
+      if (item.value >= 10) {
+        criticalCount++;
+      } else if (item.value > 3) {
+        warningCount++;
+      }
+    }
+    final bool healthy = warningCount == 0 && criticalCount == 0;
+    final bool critical =
+        !healthy && (criticalCount >= 1 || warningCount >= 3);
+    final IconData statusIcon;
+    final Color statusColor;
+    final String statusLabel;
+    if (healthy) {
+      statusIcon = LucideIcons.face_grinning;
+      statusColor = _checkupHealthyColor;
+      statusLabel = healthyLabel;
+    } else if (critical) {
+      statusIcon = LucideIcons.face_slightly_frowning;
+      statusColor = _checkupCriticalColor;
+      statusLabel = criticalLabel;
+    } else {
+      statusIcon = LucideIcons.face_neutral;
+      statusColor = _checkupWarningColor;
+      statusLabel = warningLabel;
+    }
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += columns) {
+      if (i > 0) rows.add(SizedBox(height: spacing));
+      final count = items.length - i < columns ? items.length - i : columns;
+      rows.add(
+        Row(
+          children: [
+            for (var j = 0; j < columns; j++) ...[
+              if (j > 0) SizedBox(width: spacing),
+              Expanded(
+                child: j < count
+                    ? _CheckupItem(
+                        icon: items[i + j].icon,
+                        label: items[i + j].label,
+                        value: items[i + j].value,
+                        valueColor: _checkupValueColor(items[i + j].value),
+                      )
+                    : const SizedBox(),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.card,
+        borderRadius: BorderRadius.circular(theme.radiusLg),
+        border: Border.all(color: theme.colorScheme.border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+            child: Row(
+              children: [
+                Icon(
+                  LucideIcons.stethoscope,
+                  size: 14,
+                  color: theme.colorScheme.mutedForeground,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.foreground,
+                  ),
+                ),
+                const Spacer(),
+                Icon(statusIcon, size: 16, color: statusColor),
+                const SizedBox(width: 4),
+                Text(
+                  statusLabel,
+                  style: TextStyle(fontSize: 12, color: statusColor),
+                ),
+                Semantics(
+                  label: refreshTooltip,
+                  button: true,
+                  child: IconButton.ghost(
+                    onPressed: refreshing ? null : onRefresh,
+                    size: ButtonSize.small,
+                    icon: Icon(
+                      refreshing ? LucideIcons.loader_circle : LucideIcons.rotate_cw,
+                      size: 14,
+                      color: theme.colorScheme.mutedForeground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: rows,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CheckupItem extends StatelessWidget {
+  const _CheckupItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final int value;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: theme.colorScheme.mutedForeground),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                color: theme.colorScheme.mutedForeground,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '$value',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: valueColor,
+            ),
+          ),
+        ],
       ),
     );
   }

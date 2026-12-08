@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -706507328;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 473118779;
 
 // Section: executor
 
@@ -1344,6 +1344,42 @@ fn wire__crate__api__settings__settings_set_theme_impl(
         },
     )
 }
+fn wire__crate__api__space_checkup__space_checkup_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "space_checkup",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_wid = <Option<i64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::common::error::AppError>(
+                    (move || async move {
+                        let output_ok = crate::api::space_checkup::space_checkup(api_wid).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__tags__tag_create_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2195,6 +2231,22 @@ impl SseDecode for Option<i64> {
     }
 }
 
+impl SseDecode for crate::domain::space_checkup::SpaceCheckupStats {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_orphanDocuments = <i64>::sse_decode(deserializer);
+        let mut var_orphanTags = <i64>::sse_decode(deserializer);
+        let mut var_emptyDocuments = <i64>::sse_decode(deserializer);
+        let mut var_untitledDocuments = <i64>::sse_decode(deserializer);
+        return crate::domain::space_checkup::SpaceCheckupStats {
+            orphan_documents: var_orphanDocuments,
+            orphan_tags: var_orphanTags,
+            empty_documents: var_emptyDocuments,
+            untitled_documents: var_untitledDocuments,
+        };
+    }
+}
+
 impl SseDecode for crate::domain::tag::Tag {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2388,24 +2440,27 @@ fn pde_ffi_dispatcher_primary_impl(
         35 => {
             wire__crate__api__settings__settings_set_theme_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => wire__crate__api__tags__tag_create_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__tags__tag_delete_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__tags__tag_documents_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__tags__tag_list_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__tags__tag_update_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__workspace__workspace_create_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__workspace__workspace_delete_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__workspace__workspace_get_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__workspace__workspace_list_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__workspace__workspace_rename_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__workspace__workspace_reset_impl(port, ptr, rust_vec_len, data_len),
-        47 => {
+        36 => {
+            wire__crate__api__space_checkup__space_checkup_impl(port, ptr, rust_vec_len, data_len)
+        }
+        37 => wire__crate__api__tags__tag_create_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__tags__tag_delete_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__tags__tag_documents_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__tags__tag_list_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__tags__tag_update_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__workspace__workspace_create_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__workspace__workspace_delete_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__workspace__workspace_get_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__workspace__workspace_list_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__workspace__workspace_rename_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__workspace__workspace_reset_impl(port, ptr, rust_vec_len, data_len),
+        48 => {
             wire__crate__api__workspace__workspace_set_color_impl(port, ptr, rust_vec_len, data_len)
         }
-        48 => {
+        49 => {
             wire__crate__api__workspace__workspace_set_emoji_impl(port, ptr, rust_vec_len, data_len)
         }
-        49 => wire__crate__api__workspace__workspace_switch_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__workspace__workspace_switch_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2687,6 +2742,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::domain::graph::GraphNode>
     for crate::domain::graph::GraphNode
 {
     fn into_into_dart(self) -> crate::domain::graph::GraphNode {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::domain::space_checkup::SpaceCheckupStats {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.orphan_documents.into_into_dart().into_dart(),
+            self.orphan_tags.into_into_dart().into_dart(),
+            self.empty_documents.into_into_dart().into_dart(),
+            self.untitled_documents.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::domain::space_checkup::SpaceCheckupStats
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::domain::space_checkup::SpaceCheckupStats>
+    for crate::domain::space_checkup::SpaceCheckupStats
+{
+    fn into_into_dart(self) -> crate::domain::space_checkup::SpaceCheckupStats {
         self
     }
 }
@@ -3009,6 +3087,16 @@ impl SseEncode for Option<i64> {
         if let Some(value) = self {
             <i64>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::domain::space_checkup::SpaceCheckupStats {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.orphan_documents, serializer);
+        <i64>::sse_encode(self.orphan_tags, serializer);
+        <i64>::sse_encode(self.empty_documents, serializer);
+        <i64>::sse_encode(self.untitled_documents, serializer);
     }
 }
 

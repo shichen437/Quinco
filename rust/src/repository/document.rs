@@ -6,6 +6,7 @@ use crate::common::error::AppResult;
 use crate::common::now;
 use crate::domain::document::{Document, DocumentContent, DocumentOverview, DocumentPage};
 use crate::domain::graph::{GraphData, GraphEdge, GraphNode};
+use crate::domain::space_checkup::SpaceCheckupStats;
 use crate::domain::tag::{Tag, TagUsage};
 use crate::repository::workspace::resolve_wid;
 
@@ -203,6 +204,53 @@ pub fn overview(conn: &Connection, wid: Option<i64>) -> AppResult<DocumentOvervi
         trash_total,
         recent_documents,
         top_tags,
+    })
+}
+
+pub fn space_checkup(conn: &Connection, wid: Option<i64>) -> AppResult<SpaceCheckupStats> {
+    let wid = resolve_wid(conn, wid)?;
+
+    let orphan_documents: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM note_documents d
+         WHERE d.wid = ?1 AND d.is_delete = 0
+           AND NOT EXISTS (
+             SELECT 1 FROM note_documents_link l
+             WHERE l.source_doc_id = d.id OR l.target_doc_id = d.id
+           )",
+        [wid],
+        |row| row.get(0),
+    )?;
+
+    let orphan_tags: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM note_tags t
+         WHERE t.wid = ?1
+           AND NOT EXISTS (SELECT 1 FROM note_tags_link l WHERE l.tag_id = t.id)",
+        [wid],
+        |row| row.get(0),
+    )?;
+
+    let empty_documents: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM note_documents d
+         LEFT JOIN note_documents_ext e ON e.doc_id = d.id
+         WHERE d.wid = ?1 AND d.is_delete = 0
+           AND TRIM(COALESCE(e.plain_text, '')) = ''",
+        [wid],
+        |row| row.get(0),
+    )?;
+
+    let untitled_documents: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0
+           AND TRIM(COALESCE(title, '')) = ''",
+        [wid],
+        |row| row.get(0),
+    )?;
+
+    Ok(SpaceCheckupStats {
+        orphan_documents,
+        orphan_tags,
+        empty_documents,
+        untitled_documents,
     })
 }
 
@@ -653,5 +701,32 @@ mod tests {
         );
         set_content(&conn, &source, &content_after, None).unwrap();
         assert_eq!(link_targets(&conn, &source), vec![target_b.clone()]);
+    }
+
+    #[test]
+    fn space_checkup_counts_all_dimensions() {
+        let mut conn = memory_conn();
+        let wid = crate::repository::workspace::insert(&conn, "体检空间", true).unwrap();
+
+        // A：有标题、有内容、引用 B、挂了标签 T1
+        let a = insert(&conn, wid, Some("A"), None).unwrap();
+        // B：无标题、无内容，被 A 引用（不算孤立文档）
+        let b = insert(&conn, wid, None, None).unwrap();
+        let content_a = format!(
+            r#"{{"document":{{"children":[{{"type":"doc_ref","data":{{"doc_id":"{b}"}}}}]}}}}"#
+        );
+        set_content(&conn, &a, &content_a, Some("内容A")).unwrap();
+        // D：有标题、无内容、无任何链接（孤立文档）
+        let _d = insert(&conn, wid, Some("D"), None).unwrap();
+
+        crate::domain::tag::create(&mut conn, Some(wid), "T1", None).unwrap();
+        crate::domain::tag::add_to_document(&mut conn, &a, "T1", None).unwrap();
+        crate::domain::tag::create(&mut conn, Some(wid), "T2", None).unwrap();
+
+        let stats = space_checkup(&conn, Some(wid)).unwrap();
+        assert_eq!(stats.orphan_documents, 1);
+        assert_eq!(stats.orphan_tags, 1);
+        assert_eq!(stats.empty_documents, 2);
+        assert_eq!(stats.untitled_documents, 1);
     }
 }

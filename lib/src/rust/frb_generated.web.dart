@@ -9,6 +9,7 @@
 import 'api/documents.dart';
 import 'api/settings.dart';
 import 'api/simple.dart';
+import 'api/space_checkup.dart';
 import 'api/system.dart';
 import 'api/tags.dart';
 import 'api/workspace.dart';
@@ -20,6 +21,7 @@ import 'dart:convert';
 
 import 'domain/document.dart';
 import 'domain/graph.dart';
+import 'domain/space_checkup.dart';
 import 'domain/tag.dart';
 import 'domain/workspace.dart';
 import 'frb_generated.dart';
@@ -114,6 +116,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  SpaceCheckupStats dco_decode_space_checkup_stats(dynamic raw);
 
   @protected
   Tag dco_decode_tag(dynamic raw);
@@ -214,6 +219,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  SpaceCheckupStats sse_decode_space_checkup_stats(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Tag sse_decode_tag(SseDeserializer deserializer);
@@ -341,6 +351,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_i_64(
     PlatformInt64? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_space_checkup_stats(
+    SpaceCheckupStats self,
     SseSerializer serializer,
   );
 

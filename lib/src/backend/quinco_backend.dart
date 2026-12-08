@@ -1,10 +1,12 @@
 import 'package:quinco/src/rust/api/documents.dart' as frb;
 import 'package:quinco/src/rust/api/settings.dart' as frb;
+import 'package:quinco/src/rust/api/space_checkup.dart' as frb;
 import 'package:quinco/src/rust/api/tags.dart' as frb;
 import 'package:quinco/src/rust/api/workspace.dart' as frb;
 import 'package:quinco/src/rust/common/settings.dart';
 import 'package:quinco/src/rust/domain/document.dart';
 import 'package:quinco/src/rust/domain/graph.dart';
+import 'package:quinco/src/rust/domain/space_checkup.dart';
 import 'package:quinco/src/rust/domain/tag.dart';
 import 'package:quinco/src/rust/domain/workspace.dart';
 
@@ -16,6 +18,8 @@ abstract class QuincoBackend {
     required int limit,
   });
   Future<DocumentOverview> documentOverview({int? wid});
+
+  Future<SpaceCheckupStats> spaceCheckup({int? wid});
   Future<Document> documentInit({
     int? wid,
     String? title,
@@ -103,6 +107,10 @@ class FrbQuincoBackend implements QuincoBackend {
   @override
   Future<DocumentOverview> documentOverview({int? wid}) =>
       frb.documentOverview(wid: wid);
+
+  @override
+  Future<SpaceCheckupStats> spaceCheckup({int? wid}) =>
+      frb.spaceCheckup(wid: wid);
 
   @override
   Future<Document> documentInit({

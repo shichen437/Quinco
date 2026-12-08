@@ -3,6 +3,7 @@ import 'package:quinco/src/backend/quinco_backend.dart';
 import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/rust/domain/document.dart';
 import 'package:quinco/src/rust/domain/graph.dart';
+import 'package:quinco/src/rust/domain/space_checkup.dart';
 import 'package:quinco/src/rust/domain/tag.dart';
 import 'package:quinco/src/services/app_logger.dart';
 import 'package:quinco/src/services/app_paths.dart';
@@ -32,6 +33,11 @@ class DocumentRepository {
   Future<DocumentOverview> overview({int? wid}) => _guard(
         () => _backend.documentOverview(wid: wid),
         action: '加载工作台数据',
+      );
+
+  Future<SpaceCheckupStats> spaceCheckup({int? wid}) => _guard(
+        () => _backend.spaceCheckup(wid: wid),
+        action: '加载空间体检数据',
       );
 
   Future<List<Document>> search({

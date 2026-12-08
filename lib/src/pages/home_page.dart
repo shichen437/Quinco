@@ -29,7 +29,7 @@ import 'document_editor_page.dart';
 import 'document_list_page.dart';
 import 'documents_page.dart';
 import 'graph_page.dart';
-import 'main_page.dart';
+import 'workbench_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -121,7 +121,7 @@ class _HomePageState extends State<HomePage> {
 
   void _runShortcut(AppShortcut shortcut) {
     switch (shortcut.id) {
-      case AppShortcutId.home:
+      case AppShortcutId.workbench:
         _navigateTo(const NavEntry(destination: NavDestination.home));
       case AppShortcutId.allDocuments:
         _navigateTo(const NavEntry(destination: NavDestination.documents));
@@ -635,7 +635,7 @@ class _HomePageState extends State<HomePage> {
             ),
           );
         }
-        return MainPage(
+        return WorkbenchPage(
           key: ValueKey('home:$wid'),
           wid: wid,
           onOpenDocument: _openDocument,
@@ -720,7 +720,7 @@ class _HomePageState extends State<HomePage> {
     }
     switch (_destination) {
       case NavDestination.home:
-        return _l10n.home;
+        return _l10n.workbench;
       case NavDestination.documents:
         return _l10n.allDocuments;
       case NavDestination.trash:

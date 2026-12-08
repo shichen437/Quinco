@@ -80,7 +80,7 @@ abstract class AppLocalizations {
 
   String get shortcutsDescription => this['shortcutsDescription'];
 
-  String get shortcutHome => this['shortcutHome'];
+  String get shortcutWorkbench => this['shortcutWorkbench'];
 
   String get shortcutAllDocuments => this['shortcutAllDocuments'];
 
@@ -124,9 +124,27 @@ abstract class AppLocalizations {
 
   String get allDocuments => this['allDocuments'];
 
-  String get home => this['home'];
+  String get workbench => this['workbench'];
 
   String get totalDocuments => this['totalDocuments'];
+
+  String get spaceCheckup => this['spaceCheckup'];
+
+  String get orphanDocuments => this['orphanDocuments'];
+
+  String get orphanTags => this['orphanTags'];
+
+  String get emptyDocuments => this['emptyDocuments'];
+
+  String get untitledDocuments => this['untitledDocuments'];
+
+  String get spaceCheckupHealthy => this['spaceCheckupHealthy'];
+
+  String get spaceCheckupWarning => this['spaceCheckupWarning'];
+
+  String get spaceCheckupCritical => this['spaceCheckupCritical'];
+
+  String get spaceCheckupRefresh => this['spaceCheckupRefresh'];
 
   String get newIn7Days => this['newIn7Days'];
 
