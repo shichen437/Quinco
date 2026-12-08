@@ -80,6 +80,8 @@ abstract class AppLocalizations {
 
   String get shortcutsDescription => this['shortcutsDescription'];
 
+  String get shortcutHome => this['shortcutHome'];
+
   String get shortcutAllDocuments => this['shortcutAllDocuments'];
 
   String get shortcutNewDocument => this['shortcutNewDocument'];

@@ -17,6 +17,7 @@ class AppLocalizationsZh extends AppLocalizations {
     'general': '通用',
     'shortcuts': '快捷键',
     'shortcutsDescription': '以下快捷键在应用内全局可用',
+    'shortcutHome': '主页',
     'shortcutAllDocuments': '全部文档',
     'shortcutNewDocument': '新建文档',
     'shortcutSearchPanel': '快速搜索',

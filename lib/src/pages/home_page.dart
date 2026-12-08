@@ -121,6 +121,8 @@ class _HomePageState extends State<HomePage> {
 
   void _runShortcut(AppShortcut shortcut) {
     switch (shortcut.id) {
+      case AppShortcutId.home:
+        _navigateTo(const NavEntry(destination: NavDestination.home));
       case AppShortcutId.allDocuments:
         _navigateTo(const NavEntry(destination: NavDestination.documents));
       case AppShortcutId.newDocument:

@@ -17,6 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
     'general': 'General',
     'shortcuts': 'Shortcuts',
     'shortcutsDescription': 'These shortcuts work anywhere in the app',
+    'shortcutHome': 'Home',
     'shortcutAllDocuments': 'All documents',
     'shortcutNewDocument': 'New document',
     'shortcutSearchPanel': 'Quick search',

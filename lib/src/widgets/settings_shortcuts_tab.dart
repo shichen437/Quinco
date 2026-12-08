@@ -2,57 +2,86 @@ import 'package:flutter/widgets.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/services/app_shortcuts.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
-    hide Column, Expanded, Flexible, LucideIcons, Row;
+    hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
 
-class ShortcutsSettingsTab extends StatelessWidget {
+class ShortcutsSettingsTab extends StatefulWidget {
   const ShortcutsSettingsTab({super.key});
+
+  @override
+  State<ShortcutsSettingsTab> createState() => _ShortcutsSettingsTabState();
+}
+
+class _ShortcutsSettingsTabState extends State<ShortcutsSettingsTab> {
+  int _selectedGroup = 0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _ShortcutGroup(
-            title: l10n.shortcutsGeneralGroup,
-            entries: [
-              for (final shortcut in AppShortcut.values)
-                _ShortcutEntry(
-                  label: shortcut.label(l10n),
-                  keys: ['⌘', '⌥', shortcut.keyLabel],
-                ),
-            ],
+    final groups = <_ShortcutGroupData>[
+      _ShortcutGroupData(
+        title: l10n.shortcutsGeneralGroup,
+        entries: [
+          for (final shortcut in AppShortcut.values)
+            _ShortcutEntry(
+              label: shortcut.label(l10n),
+              keys: ['⌘', '⌥', shortcut.keyLabel],
+            ),
+        ],
+      ),
+      _ShortcutGroupData(
+        title: l10n.shortcutsPageGroup,
+        entries: [
+          _ShortcutEntry(
+            label: l10n.shortcutInsertReference,
+            keys: const ['[['],
           ),
-          const SizedBox(height: 24),
-          _ShortcutGroup(
-            title: l10n.shortcutsPageGroup,
-            entries: [
-              _ShortcutEntry(
-                label: l10n.shortcutInsertReference,
-                keys: const ['[['],
-              ),
-              _ShortcutEntry(label: l10n.shortcutBold, keys: const ['⌘', 'B']),
-              _ShortcutEntry(label: l10n.shortcutItalic, keys: const ['⌘', 'I']),
-              _ShortcutEntry(
-                label: l10n.shortcutUnderline,
-                keys: const ['⌘', 'U'],
-              ),
-              _ShortcutEntry(
-                label: l10n.shortcutStrikethrough,
-                keys: const ['⌘', '⇧', 'S'],
-              ),
-              _ShortcutEntry(label: l10n.shortcutUndo, keys: const ['⌘', 'Z']),
-              _ShortcutEntry(
-                label: l10n.shortcutRedo,
-                keys: const ['⌘', '⇧', 'Z'],
-              ),
-            ],
+          _ShortcutEntry(label: l10n.shortcutBold, keys: const ['⌘', 'B']),
+          _ShortcutEntry(label: l10n.shortcutItalic, keys: const ['⌘', 'I']),
+          _ShortcutEntry(
+            label: l10n.shortcutUnderline,
+            keys: const ['⌘', 'U'],
+          ),
+          _ShortcutEntry(
+            label: l10n.shortcutStrikethrough,
+            keys: const ['⌘', '⇧', 'S'],
+          ),
+          _ShortcutEntry(label: l10n.shortcutUndo, keys: const ['⌘', 'Z']),
+          _ShortcutEntry(
+            label: l10n.shortcutRedo,
+            keys: const ['⌘', '⇧', 'Z'],
           ),
         ],
       ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Tabs(
+            index: _selectedGroup,
+            onChanged: (index) => setState(() => _selectedGroup = index),
+            children: [
+              for (final group in groups) TabItem(child: Text(group.title)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 8),
+            child: _ShortcutEntries(entries: groups[_selectedGroup].entries),
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _ShortcutGroupData {
+  const _ShortcutGroupData({required this.title, required this.entries});
+
+  final String title;
+
+  final List<_ShortcutEntry> entries;
 }
 
 class _ShortcutEntry {
@@ -63,10 +92,8 @@ class _ShortcutEntry {
   final List<String> keys;
 }
 
-class _ShortcutGroup extends StatelessWidget {
-  const _ShortcutGroup({required this.title, required this.entries});
-
-  final String title;
+class _ShortcutEntries extends StatelessWidget {
+  const _ShortcutEntries({required this.entries});
 
   final List<_ShortcutEntry> entries;
 
@@ -76,15 +103,6 @@ class _ShortcutGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: theme.colorScheme.foreground,
-          ),
-        ),
-        const SizedBox(height: 8),
         for (final entry in entries)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
