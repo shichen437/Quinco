@@ -109,6 +109,12 @@ class _SidebarState extends State<Sidebar> {
               onTap: () => widget.onSelect(NavDestination.create),
             ),
             _NavRow(
+              icon: LucideIcons.calendar_days,
+              label: l10n.journals,
+              selected: selected == NavDestination.journals,
+              onTap: () => widget.onSelect(NavDestination.journals),
+            ),
+            _NavRow(
               icon: LucideIcons.waypoints,
               label: l10n.graph,
               selected: selected == NavDestination.graph,
@@ -130,6 +136,7 @@ class _SidebarState extends State<Sidebar> {
                   for (final doc in documents)
                     _SectionItem(
                       doc.title?.isEmpty ?? true ? l10n.untitled : doc.title!,
+                      icon: doc.kind == 1 ? LucideIcons.calendar_days : null,
                       onTap: widget.onOpenFavorite == null
                           ? null
                           : () => widget.onOpenFavorite!(doc),
@@ -510,7 +517,7 @@ class _SidebarSectionState extends State<_SidebarSection> {
                 )
               else
                 Icon(
-                  widget.leadingIcon,
+                  item.icon ?? widget.leadingIcon,
                   size: 12,
                   color: theme.colorScheme.mutedForeground,
                 ),
@@ -532,11 +539,13 @@ class _SidebarSectionState extends State<_SidebarSection> {
 }
 
 class _SectionItem {
-  const _SectionItem(this.label, {this.colorHex, this.onTap});
+  const _SectionItem(this.label, {this.colorHex, this.icon, this.onTap});
 
   final String label;
 
   final String? colorHex;
+
+  final IconData? icon;
 
   final VoidCallback? onTap;
 }

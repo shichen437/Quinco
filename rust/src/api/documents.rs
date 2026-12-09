@@ -33,6 +33,14 @@ pub async fn document_init(
     db::with_conn_mut(|conn| document::create(conn, wid, title, emoji, content))
 }
 
+pub async fn journal_list(wid: Option<i64>) -> Result<Vec<Document>, AppError> {
+    db::with_conn(|conn| document::journals(conn, wid))
+}
+
+pub async fn journal_create(wid: Option<i64>, date: String) -> Result<Document, AppError> {
+    db::with_conn_mut(|conn| document::create_journal(conn, wid, &date))
+}
+
 pub async fn document_get(id: String) -> Result<Document, AppError> {
     db::with_conn(|conn| repository::document::get(conn, &id))
 }

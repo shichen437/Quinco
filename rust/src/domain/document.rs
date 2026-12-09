@@ -59,6 +59,9 @@ pub struct DocumentOverview {
 pub const MAX_AUTO_VERSIONS: usize = 50;
 pub const MAX_PINNED_VERSIONS: i64 = 20;
 
+pub const KIND_DOCUMENT: i32 = 0;
+pub const KIND_JOURNAL: i32 = 1;
+
 pub fn create(
     conn: &mut Connection,
     wid: Option<i64>,
@@ -66,10 +69,21 @@ pub fn create(
     emoji: Option<String>,
     content: Option<String>,
 ) -> AppResult<Document> {
+    create_with_kind(conn, wid, title, emoji, content, KIND_DOCUMENT)
+}
+
+pub fn create_with_kind(
+    conn: &mut Connection,
+    wid: Option<i64>,
+    title: Option<String>,
+    emoji: Option<String>,
+    content: Option<String>,
+    kind: i32,
+) -> AppResult<Document> {
     let wid = repo::workspace::resolve_wid(conn, wid)?;
 
     let tx = conn.transaction()?;
-    let id = repo::document::insert(&tx, wid, title.as_deref(), emoji.as_deref())?;
+    let id = repo::document::insert(&tx, wid, title.as_deref(), emoji.as_deref(), kind)?;
     tx.execute(
         "INSERT INTO note_documents_ext (doc_id, content, plain_text, created_at, updated_at)
          VALUES (?1, ?2, NULL, ?3, NULL)",
@@ -78,6 +92,32 @@ pub fn create(
     tx.commit()?;
 
     repo::document::get(conn, &id)
+}
+
+pub fn journals(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>> {
+    repo::document::journals(conn, wid)
+}
+
+pub fn create_journal(conn: &mut Connection, wid: Option<i64>, date: &str) -> AppResult<Document> {
+    if chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").is_err() {
+        return Err(AppError::invalid(format!(
+            "日记日期格式无效，应为 yyyy-MM-dd：{date}"
+        )));
+    }
+    let wid = repo::workspace::resolve_wid(conn, wid)?;
+
+    if let Some(existing) = repo::document::find_journal_by_title(conn, wid, date)? {
+        return Ok(existing);
+    }
+
+    create_with_kind(
+        conn,
+        Some(wid),
+        Some(date.to_string()),
+        None,
+        None,
+        KIND_JOURNAL,
+    )
 }
 
 pub fn set_title(conn: &Connection, id: &str, title: Option<String>) -> AppResult<()> {

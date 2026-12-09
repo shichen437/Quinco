@@ -29,6 +29,7 @@ import 'document_editor_page.dart';
 import 'document_list_page.dart';
 import 'documents_page.dart';
 import 'graph_page.dart';
+import 'journals_page.dart';
 import 'workbench_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -131,6 +132,8 @@ class _HomePageState extends State<HomePage> {
         _toggleSearchPanel();
       case AppShortcutId.graph:
         _navigateTo(const NavEntry(destination: NavDestination.graph));
+      case AppShortcutId.journals:
+        _navigateTo(const NavEntry(destination: NavDestination.journals));
       case AppShortcutId.toggleSidebar:
         setState(() => _sidebarExpanded = !_sidebarExpanded);
       case AppShortcutId.toggleSettings:
@@ -613,7 +616,7 @@ class _HomePageState extends State<HomePage> {
       );
     }
     final editorDocument = _editorDocument;
-    if (editorDocument != null) {
+    if (editorDocument != null && _destination != NavDestination.journals) {
       return DocumentEditorPage(
         key: ValueKey('editor-${editorDocument.id}-$_editorReloadToken'),
         document: editorDocument,
@@ -687,6 +690,23 @@ class _HomePageState extends State<HomePage> {
           onOpenDocument: _openDocumentById,
           colorId: _controller.current?.color,
         );
+      case NavDestination.journals:
+        return JournalsPage(
+          key: ValueKey('journals:${_controller.currentWorkspaceId}'),
+          wid: _controller.currentWorkspaceId,
+          editorDocument: _editorDocument,
+          onOpenJournal: (journal) => _navigateTo(
+            NavEntry(
+              destination: NavDestination.journals,
+              documentId: journal.id,
+            ),
+            doc: journal,
+          ),
+          onCloseEditor: () =>
+              _navigateTo(const NavEntry(destination: NavDestination.journals)),
+          onTitleChanged: _onEditorTitleChanged,
+          onOpenDocument: _openDocumentById,
+        );
       case NavDestination.create:
       case NavDestination.settings:
         return Center(
@@ -727,6 +747,8 @@ class _HomePageState extends State<HomePage> {
         return _l10n.trash;
       case NavDestination.graph:
         return _l10n.graph;
+      case NavDestination.journals:
+        return _l10n.journals;
       case NavDestination.create:
       case NavDestination.settings:
         return null;

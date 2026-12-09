@@ -39,6 +39,12 @@ Future<Document> documentInit({
   content: content,
 );
 
+Future<List<Document>> journalList({PlatformInt64? wid}) =>
+    RustLib.instance.api.crateApiDocumentsJournalList(wid: wid);
+
+Future<Document> journalCreate({PlatformInt64? wid, required String date}) =>
+    RustLib.instance.api.crateApiDocumentsJournalCreate(wid: wid, date: date);
+
 Future<Document> documentGet({required String id}) =>
     RustLib.instance.api.crateApiDocumentsDocumentGet(id: id);
 

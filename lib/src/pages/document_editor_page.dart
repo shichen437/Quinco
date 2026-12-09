@@ -48,7 +48,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   final GlobalKey<EditableTextState> _titleEditableKey =
       GlobalKey<EditableTextState>();
 
-  bool get _titleEditable => !widget.document.isLock;
+  bool get _titleEditable => !widget.document.isLock && widget.document.kind != 1;
 
   late final _TitleGestureBuilder _titleGestures = _TitleGestureBuilder(
     delegate: this,

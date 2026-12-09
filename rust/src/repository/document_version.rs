@@ -172,7 +172,7 @@ mod tests {
     }
 
     fn new_doc(conn: &Connection, wid: i64, title: &str) -> String {
-        crate::repository::document::insert(conn, wid, Some(title), None).unwrap()
+        crate::repository::document::insert(conn, wid, Some(title), None, 0).unwrap()
     }
 
     fn ext_updated_at(conn: &Connection, doc_id: &str) -> String {

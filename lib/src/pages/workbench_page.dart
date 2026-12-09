@@ -476,7 +476,9 @@ class _RecentDocumentRow extends StatelessWidget {
                 Text(emoji, style: const TextStyle(fontSize: 14))
               else
                 Icon(
-                  LucideIcons.file_text,
+                  document.kind == 1
+                      ? LucideIcons.calendar_days
+                      : LucideIcons.file_text,
                   size: 14,
                   color: theme.colorScheme.mutedForeground,
                 ),

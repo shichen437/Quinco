@@ -72,6 +72,18 @@ abstract class AppLocalizations {
 
   String get graph => this['graph'];
 
+  String get journals => this['journals'];
+
+  String get newJournal => this['newJournal'];
+
+  String get today => this['today'];
+
+  String get previousMonth => this['previousMonth'];
+
+  String get nextMonth => this['nextMonth'];
+
+  String get noJournalForDay => this['noJournalForDay'];
+
   String get settings => this['settings'];
 
   String get general => this['general'];
@@ -89,6 +101,8 @@ abstract class AppLocalizations {
   String get shortcutSearchPanel => this['shortcutSearchPanel'];
 
   String get shortcutGraph => this['shortcutGraph'];
+
+  String get shortcutJournals => this['shortcutJournals'];
 
   String get shortcutToggleSidebar => this['shortcutToggleSidebar'];
 
@@ -395,6 +409,9 @@ abstract class AppLocalizations {
 
   String createDocumentFailed(String error) =>
       _format('createDocumentFailed', {'error': error});
+
+  String createJournalFailed(String error) =>
+      _format('createJournalFailed', {'error': error});
 
   String get tagNameEmpty => this['tagNameEmpty'];
 

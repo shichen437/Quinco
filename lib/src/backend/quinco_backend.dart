@@ -26,6 +26,8 @@ abstract class QuincoBackend {
     String? emoji,
     String? content,
   });
+  Future<List<Document>> journalList({int? wid});
+  Future<Document> journalCreate({int? wid, required String date});
   Future<Document> documentGet({required String id});
   Future<List<Tag>> documentTags({required String id});
   Future<Tag> documentAddTag({
@@ -120,6 +122,13 @@ class FrbQuincoBackend implements QuincoBackend {
     String? content,
   }) =>
       frb.documentInit(wid: wid, title: title, emoji: emoji, content: content);
+
+  @override
+  Future<List<Document>> journalList({int? wid}) => frb.journalList(wid: wid);
+
+  @override
+  Future<Document> journalCreate({int? wid, required String date}) =>
+      frb.journalCreate(wid: wid, date: date);
 
   @override
   Future<Document> documentGet({required String id}) => frb.documentGet(id: id);

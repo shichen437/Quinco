@@ -52,6 +52,9 @@ where
     Ok(out)
 }
 
+const KIND_DOCUMENT: i32 = 0;
+const KIND_JOURNAL: i32 = 1;
+
 pub fn list(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>> {
     let wid = resolve_wid(conn, wid)?;
     let mut stmt = conn.prepare(&format!(
@@ -103,6 +106,35 @@ pub fn favorites(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>
     ))?;
     let rows = stmt.query_map([wid], map_row)?;
     collect_documents(rows)
+}
+
+pub fn journals(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>> {
+    let wid = resolve_wid(conn, wid)?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM note_documents
+         WHERE wid = ?1 AND is_delete = 0 AND type = {KIND_JOURNAL}
+         ORDER BY title ASC, id ASC"
+    ))?;
+    let rows = stmt.query_map([wid], map_row)?;
+    collect_documents(rows)
+}
+
+pub fn find_journal_by_title(
+    conn: &Connection,
+    wid: i64,
+    title: &str,
+) -> AppResult<Option<Document>> {
+    conn.query_row(
+        &format!(
+            "SELECT {COLUMNS} FROM note_documents
+             WHERE wid = ?1 AND type = {KIND_JOURNAL} AND title = ?2 AND is_delete = 0
+             LIMIT 1"
+        ),
+        rusqlite::params![wid, title],
+        map_row,
+    )
+    .optional()
+    .map_err(Into::into)
 }
 
 pub fn trash(conn: &Connection, wid: Option<i64>) -> AppResult<Vec<Document>> {
@@ -211,12 +243,14 @@ pub fn space_checkup(conn: &Connection, wid: Option<i64>) -> AppResult<SpaceChec
     let wid = resolve_wid(conn, wid)?;
 
     let orphan_documents: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM note_documents d
-         WHERE d.wid = ?1 AND d.is_delete = 0
-           AND NOT EXISTS (
-             SELECT 1 FROM note_documents_link l
-             WHERE l.source_doc_id = d.id OR l.target_doc_id = d.id
-           )",
+        &format!(
+            "SELECT COUNT(*) FROM note_documents d
+             WHERE d.wid = ?1 AND d.is_delete = 0 AND d.type = {KIND_DOCUMENT}
+               AND NOT EXISTS (
+                 SELECT 1 FROM note_documents_link l
+                 WHERE l.source_doc_id = d.id OR l.target_doc_id = d.id
+               )"
+        ),
         [wid],
         |row| row.get(0),
     )?;
@@ -274,13 +308,14 @@ pub fn insert(
     wid: i64,
     title: Option<&str>,
     emoji: Option<&str>,
+    kind: i32,
 ) -> AppResult<String> {
     let id = uuid::Uuid::new_v4().to_string();
     conn.execute(
         "INSERT INTO note_documents
             (id, wid, title, emoji, type, is_favorite, is_lock, is_delete, created_at)
-         VALUES (?1, ?2, ?3, ?4, 0, 0, 0, 0, ?5)",
-        rusqlite::params![id, wid, title, emoji, now()],
+         VALUES (?1, ?2, ?3, ?4, ?5, 0, 0, 0, ?6)",
+        rusqlite::params![id, wid, title, emoji, kind, now()],
     )?;
     Ok(id)
 }
@@ -480,7 +515,7 @@ pub fn graph(conn: &Connection, wid: Option<i64>) -> AppResult<GraphData> {
     let nodes = {
         let mut stmt = conn.prepare(
             "SELECT id, title, emoji, is_favorite, is_lock FROM note_documents
-             WHERE wid = ?1 AND is_delete = 0
+             WHERE wid = ?1 AND is_delete = 0 AND type = 0
              ORDER BY id ASC",
         )?;
         let rows = stmt.query_map([wid], |row| {
@@ -503,7 +538,8 @@ pub fn graph(conn: &Connection, wid: Option<i64>) -> AppResult<GraphData> {
         let mut stmt = conn.prepare(
             "SELECT source_doc_id, target_doc_id FROM note_documents_link
              WHERE source_doc_id IN (
-                 SELECT id FROM note_documents WHERE wid = ?1 AND is_delete = 0
+                 SELECT id FROM note_documents
+                 WHERE wid = ?1 AND is_delete = 0 AND type = 0
              )",
         )?;
         let rows = stmt.query_map([wid], |row| {
@@ -634,13 +670,113 @@ mod tests {
     }
 
     #[test]
+    fn journals_are_documents_with_calendar_queries() {
+        let conn = memory_conn();
+        let wid = crate::repository::workspace::insert(&conn, "测试空间", true).unwrap();
+
+        let doc = insert(&conn, wid, Some("普通文档"), None, 0).unwrap();
+        let j1 = insert(&conn, wid, Some("2026-12-08"), None, 1).unwrap();
+        let j2 = insert(&conn, wid, Some("2026-12-09"), None, 1).unwrap();
+
+        // 日记属于文档，出现在全部文档视图中，仅 kind/图标不同
+        let all = list(&conn, Some(wid)).unwrap();
+        assert_eq!(all.len(), 3);
+        assert!(all.iter().any(|d| d.id == doc && d.kind == 0));
+        assert!(all.iter().any(|d| d.id == j1 && d.kind == KIND_JOURNAL));
+        assert!(all.iter().any(|d| d.id == j2 && d.kind == KIND_JOURNAL));
+
+        set_favorite(&conn, &j1, true).unwrap();
+        let favorites = favorites(&conn, Some(wid)).unwrap();
+        assert_eq!(favorites.len(), 1);
+        assert_eq!(favorites[0].id, j1);
+
+        let journal_list = journals(&conn, Some(wid)).unwrap();
+        assert_eq!(journal_list.len(), 2);
+        assert_eq!(journal_list[0].id, j1);
+        assert_eq!(journal_list[1].id, j2);
+        assert!(journal_list.iter().all(|d| d.kind == KIND_JOURNAL));
+
+        assert_eq!(
+            find_journal_by_title(&conn, wid, "2026-12-09").unwrap().unwrap().id,
+            j2
+        );
+        assert!(find_journal_by_title(&conn, wid, "2026-12-10")
+            .unwrap()
+            .is_none());
+
+        move_to_trash(&conn, &j2).unwrap();
+        assert!(find_journal_by_title(&conn, wid, "2026-12-09")
+            .unwrap()
+            .is_none());
+        assert_eq!(journals(&conn, Some(wid)).unwrap().len(), 1);
+        assert_eq!(trash(&conn, Some(wid)).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn create_journal_validates_and_is_idempotent() {
+        let mut conn = memory_conn();
+        let wid = crate::repository::workspace::insert(&conn, "测试空间", true).unwrap();
+
+        assert!(crate::domain::document::create_journal(
+            &mut conn,
+            Some(wid),
+            "2026/12/09"
+        )
+        .is_err());
+
+        let first =
+            crate::domain::document::create_journal(&mut conn, Some(wid), "2026-12-09").unwrap();
+        assert_eq!(first.title.as_deref(), Some("2026-12-09"));
+        assert_eq!(first.kind, KIND_JOURNAL);
+
+        let again =
+            crate::domain::document::create_journal(&mut conn, Some(wid), "2026-12-09").unwrap();
+        assert_eq!(again.id, first.id);
+        assert_eq!(journals(&conn, Some(wid)).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn graph_excludes_journals() {
+        let conn = memory_conn();
+        let wid = crate::repository::workspace::insert(&conn, "测试空间", true).unwrap();
+        let doc = insert(&conn, wid, Some("文档"), None, 0).unwrap();
+        let journal = insert(&conn, wid, Some("2026-12-09"), None, 1).unwrap();
+
+        let data = graph(&conn, Some(wid)).unwrap();
+        assert_eq!(data.nodes.len(), 1);
+        assert_eq!(data.nodes[0].id, doc);
+
+        // 日记引用文档：源不是普通文档，边不计入图谱
+        conn.execute(
+            "INSERT INTO note_documents_link (source_doc_id, target_doc_id, created_at)
+             VALUES (?1, ?2, ?3)",
+            rusqlite::params![journal, doc, crate::common::now()],
+        )
+        .unwrap();
+        let data = graph(&conn, Some(wid)).unwrap();
+        assert!(data.edges.is_empty());
+
+        // 文档引用日记：边会返回，但目标不是图谱节点，渲染层会忽略
+        conn.execute(
+            "INSERT INTO note_documents_link (source_doc_id, target_doc_id, created_at)
+             VALUES (?1, ?2, ?3)",
+            rusqlite::params![doc, journal, crate::common::now()],
+        )
+        .unwrap();
+        let data = graph(&conn, Some(wid)).unwrap();
+        assert_eq!(data.nodes.len(), 1);
+        assert_eq!(data.edges.len(), 1);
+        assert_eq!(data.edges[0].target.as_deref(), Some(journal.as_str()));
+    }
+
+    #[test]
     fn overview_counts_limits_and_orders_top_tags() {
         let mut conn = memory_conn();
         let wid = crate::repository::workspace::insert(&conn, "测试空间", true).unwrap();
 
         let mut ids = Vec::new();
         for i in 0..10 {
-            ids.push(insert(&conn, wid, Some(&format!("文档{i}")), None).unwrap());
+            ids.push(insert(&conn, wid, Some(&format!("文档{i}")), None, 0).unwrap());
         }
         set_favorite(&conn, &ids[0], true).unwrap();
         set_favorite(&conn, &ids[1], true).unwrap();
@@ -670,9 +806,9 @@ mod tests {
     fn set_content_syncs_links_and_is_idempotent() {
         let conn = memory_conn();
         let wid = crate::repository::workspace::insert(&conn, "测试空间", true).unwrap();
-        let source = insert(&conn, wid, Some("源文档"), None).unwrap();
-        let target_a = insert(&conn, wid, Some("目标 A"), None).unwrap();
-        let target_b = insert(&conn, wid, Some("目标 B"), None).unwrap();
+        let source = insert(&conn, wid, Some("源文档"), None, 0).unwrap();
+        let target_a = insert(&conn, wid, Some("目标 A"), None, 0).unwrap();
+        let target_b = insert(&conn, wid, Some("目标 B"), None, 0).unwrap();
 
         let content = format!(
             r#"{{"document":{{"type":"page","children":[
@@ -709,15 +845,17 @@ mod tests {
         let wid = crate::repository::workspace::insert(&conn, "体检空间", true).unwrap();
 
         // A：有标题、有内容、引用 B、挂了标签 T1
-        let a = insert(&conn, wid, Some("A"), None).unwrap();
+        let a = insert(&conn, wid, Some("A"), None, 0).unwrap();
         // B：无标题、无内容，被 A 引用（不算孤立文档）
-        let b = insert(&conn, wid, None, None).unwrap();
+        let b = insert(&conn, wid, None, None, 0).unwrap();
         let content_a = format!(
             r#"{{"document":{{"children":[{{"type":"doc_ref","data":{{"doc_id":"{b}"}}}}]}}}}"#
         );
         set_content(&conn, &a, &content_a, Some("内容A")).unwrap();
         // D：有标题、无内容、无任何链接（孤立文档）
-        let _d = insert(&conn, wid, Some("D"), None).unwrap();
+        let _d = insert(&conn, wid, Some("D"), None, 0).unwrap();
+        // J：日记，无链接无内容（不计入孤立文档）
+        let _j = insert(&conn, wid, Some("2026-12-09"), None, 1).unwrap();
 
         crate::domain::tag::create(&mut conn, Some(wid), "T1", None).unwrap();
         crate::domain::tag::add_to_document(&mut conn, &a, "T1", None).unwrap();
@@ -726,7 +864,7 @@ mod tests {
         let stats = space_checkup(&conn, Some(wid)).unwrap();
         assert_eq!(stats.orphan_documents, 1);
         assert_eq!(stats.orphan_tags, 1);
-        assert_eq!(stats.empty_documents, 2);
+        assert_eq!(stats.empty_documents, 3);
         assert_eq!(stats.untitled_documents, 1);
     }
 }

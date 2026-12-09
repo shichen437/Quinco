@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 473118779;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -361793149;
 
 // Section: executor
 
@@ -1273,6 +1273,80 @@ fn wire__crate__api__system__init_db_path_impl(
         },
     )
 }
+fn wire__crate__api__documents__journal_create_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "journal_create",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_wid = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_date = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::common::error::AppError>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::documents::journal_create(api_wid, api_date).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__documents__journal_list_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "journal_list",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_wid = <Option<i64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::common::error::AppError>(
+                    (move || async move {
+                        let output_ok = crate::api::documents::journal_list(api_wid).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__settings__settings_load_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2436,31 +2510,33 @@ fn pde_ffi_dispatcher_primary_impl(
         }
         32 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
         33 => wire__crate__api__system__init_db_path_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__settings__settings_load_impl(port, ptr, rust_vec_len, data_len),
-        35 => {
+        34 => wire__crate__api__documents__journal_create_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__documents__journal_list_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__settings__settings_load_impl(port, ptr, rust_vec_len, data_len),
+        37 => {
             wire__crate__api__settings__settings_set_theme_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => {
+        38 => {
             wire__crate__api__space_checkup__space_checkup_impl(port, ptr, rust_vec_len, data_len)
         }
-        37 => wire__crate__api__tags__tag_create_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__tags__tag_delete_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__tags__tag_documents_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__tags__tag_list_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__tags__tag_update_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__workspace__workspace_create_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__workspace__workspace_delete_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__workspace__workspace_get_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__workspace__workspace_list_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__workspace__workspace_rename_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__workspace__workspace_reset_impl(port, ptr, rust_vec_len, data_len),
-        48 => {
+        39 => wire__crate__api__tags__tag_create_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__tags__tag_delete_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__tags__tag_documents_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__tags__tag_list_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__tags__tag_update_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__workspace__workspace_create_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__workspace__workspace_delete_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__workspace__workspace_get_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__workspace__workspace_list_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__workspace__workspace_rename_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__workspace__workspace_reset_impl(port, ptr, rust_vec_len, data_len),
+        50 => {
             wire__crate__api__workspace__workspace_set_color_impl(port, ptr, rust_vec_len, data_len)
         }
-        49 => {
+        51 => {
             wire__crate__api__workspace__workspace_set_emoji_impl(port, ptr, rust_vec_len, data_len)
         }
-        50 => wire__crate__api__workspace__workspace_switch_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__workspace__workspace_switch_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

@@ -8,6 +8,7 @@ enum AppShortcutId {
   newDocument,
   searchPanel,
   graph,
+  journals,
   toggleSidebar,
   toggleSettings,
   goBack,
@@ -56,6 +57,11 @@ class AppShortcut {
       id: AppShortcutId.graph,
       logicalKey: LogicalKeyboardKey.keyG,
       labelKey: 'shortcutGraph',
+    ),
+    AppShortcut(
+      id: AppShortcutId.journals,
+      logicalKey: LogicalKeyboardKey.keyJ,
+      labelKey: 'shortcutJournals',
     ),
     AppShortcut(
       id: AppShortcutId.toggleSidebar,

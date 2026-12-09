@@ -84,6 +84,16 @@ class DocumentRepository {
         action: '新建文档',
       );
 
+  Future<List<Document>> journals({int? wid}) => _guard(
+        () => _backend.journalList(wid: wid),
+        action: '加载每日记录',
+      );
+
+  Future<Document> createJournal({int? wid, required String date}) => _guard(
+        () => _backend.journalCreate(wid: wid, date: date),
+        action: '新建日记',
+      );
+
   Future<Document> get(String id) =>
       _guard(() => _backend.documentGet(id: id), action: '读取文档');
 

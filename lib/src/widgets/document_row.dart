@@ -85,7 +85,9 @@ class _DocumentRowState extends State<DocumentRow> {
                 child: emoji != null && emoji.isNotEmpty
                     ? Text(emoji, style: const TextStyle(fontSize: 15))
                     : Icon(
-                        LucideIcons.file_text,
+                        document.kind == 1
+                            ? LucideIcons.calendar_days
+                            : LucideIcons.file_text,
                         size: 15,
                         color: theme.colorScheme.mutedForeground,
                       ),
