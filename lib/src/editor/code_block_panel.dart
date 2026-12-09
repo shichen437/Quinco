@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:quinco/src/editor/code_block.dart';
 import 'package:quinco/src/editor/editor_overlay_panel.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Row;
 
@@ -82,7 +83,7 @@ class _CodeBlockPanelState extends EditorPanelState<CodeBlockPanel> {
   @override
   VoidCallback? get onClosePanel => widget.onClose;
 
-  late final TextEditingController _searchController;
+  late final FrameSafeTextEditingController _searchController;
   late final FocusNode _searchFocus;
 
   String _query = '';
@@ -92,7 +93,7 @@ class _CodeBlockPanelState extends EditorPanelState<CodeBlockPanel> {
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController();
+    _searchController = FrameSafeTextEditingController();
     _searchFocus = FocusNode();
     if (_isLanguage) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

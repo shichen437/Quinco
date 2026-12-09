@@ -4,6 +4,7 @@ import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/state/app_controller.dart';
 import 'package:quinco/src/rust/domain/workspace.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, LucideIcons, Row, Stack;
 
@@ -195,7 +196,8 @@ class CreateWorkspaceDialog extends StatefulWidget {
 }
 
 class _CreateWorkspaceDialogState extends State<CreateWorkspaceDialog> {
-  final TextEditingController _nameController = TextEditingController();
+  final FrameSafeTextEditingController _nameController =
+      FrameSafeTextEditingController();
 
   String? _emoji;
 
@@ -497,9 +499,10 @@ class RenameWorkspaceDialog extends StatefulWidget {
 }
 
 class _RenameWorkspaceDialogState extends State<RenameWorkspaceDialog> {
-  late final TextEditingController _nameController = TextEditingController(
-    text: widget.controller.current?.name ?? '',
-  );
+  late final FrameSafeTextEditingController _nameController =
+      FrameSafeTextEditingController(
+        text: widget.controller.current?.name ?? '',
+      );
 
   bool _submitting = false;
   String? _error;

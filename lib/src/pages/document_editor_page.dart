@@ -12,6 +12,7 @@ import 'package:quinco/src/widgets/backlinks.dart';
 import 'package:quinco/src/widgets/block_handles.dart';
 import 'package:quinco/src/widgets/collapsible_section.dart';
 import 'package:quinco/src/widgets/document_editor.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:quinco/src/widgets/document_metadata.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, Positioned, Row, Stack;
@@ -41,7 +42,7 @@ class DocumentEditorPage extends StatefulWidget {
 
 class _DocumentEditorPageState extends State<DocumentEditorPage>
     implements TextSelectionGestureDetectorBuilderDelegate {
-  late final TextEditingController _titleController;
+  late final FrameSafeTextEditingController _titleController;
   final FocusNode _titleFocus = FocusNode();
 
   final GlobalKey<EditableTextState> _titleEditableKey =
@@ -64,7 +65,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   void initState() {
     super.initState();
     _savedTitle = widget.document.title;
-    _titleController = TextEditingController(text: _savedTitle ?? '');
+    _titleController = FrameSafeTextEditingController(text: _savedTitle ?? '');
   }
 
   @override

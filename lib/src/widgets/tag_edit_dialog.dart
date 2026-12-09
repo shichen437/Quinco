@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/rust/domain/tag.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, LucideIcons, Row, Stack;
 
@@ -45,8 +46,8 @@ class TagEditDialog extends StatefulWidget {
 }
 
 class _TagEditDialogState extends State<TagEditDialog> {
-  late final TextEditingController _nameController =
-      TextEditingController(text: widget.tag.name);
+  late final FrameSafeTextEditingController _nameController =
+      FrameSafeTextEditingController(text: widget.tag.name);
 
   late String _color =
       tagColorByHex(widget.tag.color)?.hex ?? defaultTagColorHex;

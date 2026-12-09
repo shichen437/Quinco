@@ -4,6 +4,7 @@ import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/repositories/repositories.dart';
 import 'package:quinco/src/rust/domain/tag.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, LucideIcons, Row, Stack;
 
@@ -46,7 +47,8 @@ class TagCreateDialog extends StatefulWidget {
 }
 
 class _TagCreateDialogState extends State<TagCreateDialog> {
-  final TextEditingController _nameController = TextEditingController();
+  final FrameSafeTextEditingController _nameController =
+      FrameSafeTextEditingController();
 
   String _color = defaultTagColorHex;
 

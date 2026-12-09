@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/repositories/repositories.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:quinco/src/rust/domain/tag.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
@@ -75,7 +76,8 @@ class DocumentTagPanel extends StatefulWidget {
 }
 
 class _DocumentTagPanelState extends State<DocumentTagPanel> {
-  final TextEditingController _controller = TextEditingController();
+  final FrameSafeTextEditingController _controller =
+      FrameSafeTextEditingController();
 
   List<Tag>? _all;
 

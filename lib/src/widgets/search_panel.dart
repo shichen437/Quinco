@@ -6,6 +6,7 @@ import 'package:quinco/src/errors/app_failure.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
 import 'package:quinco/src/repositories/repositories.dart';
 import 'package:quinco/src/rust/domain/document.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
 
@@ -65,7 +66,8 @@ class _SearchPanelState extends State<SearchPanel> {
 
   static const Duration _debounceDelay = Duration(milliseconds: 250);
 
-  final TextEditingController _controller = TextEditingController();
+  final FrameSafeTextEditingController _controller =
+      FrameSafeTextEditingController();
   Timer? _debounceTimer;
 
   List<Document> _results = const [];

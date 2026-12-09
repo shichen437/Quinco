@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:provider/provider.dart';
 import 'package:quinco/src/l10n/app_localizations.dart';
+import 'package:quinco/src/utils/frame_safe_text_editing_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
 
@@ -65,7 +66,7 @@ class _MathBlockComponentWidgetState extends State<MathBlockComponentWidget>
 
   final GlobalKey _blockKey = GlobalKey();
   final FocusNode _focusNode = FocusNode();
-  late final TextEditingController _controller;
+  late final FrameSafeTextEditingController _controller;
 
   bool _editing = false;
   bool _hovered = false;
@@ -83,7 +84,7 @@ class _MathBlockComponentWidgetState extends State<MathBlockComponentWidget>
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: _tex);
+    _controller = FrameSafeTextEditingController(text: _tex);
     _controller.addListener(_onSourceChanged);
     _focusNode.addListener(_onFocusChanged);
   }
