@@ -1101,6 +1101,26 @@ class AppFlowyEditorLocalizations {
     );
   }
 
+  /// `Column`
+  String get column {
+    return Intl.message(
+      'Column',
+      name: 'column',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Row`
+  String get row {
+    return Intl.message(
+      'Row',
+      name: 'row',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Add before`
   String get colAddBefore {
     return Intl.message(

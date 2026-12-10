@@ -1,5 +1,4 @@
 import 'package:appflowy_editor/appflowy_editor.dart';
-import 'package:appflowy_editor/src/editor/block_component/table_block_component/table_action_handler.dart';
 import 'package:appflowy_editor/src/editor/block_component/table_block_component/util.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -99,69 +98,36 @@ class TableCelBlockWidget extends BlockComponentStatefulWidget {
 
 class _TableCeBlockWidgetState extends State<TableCelBlockWidget> {
   late final editorState = Provider.of<EditorState>(context, listen: false);
-  bool _rowActionVisibility = false;
 
   @override
   Widget build(BuildContext context) {
-    // 行操作图标按左侧各列宽度累加定位，列宽经过缩放后这里要同步换算。
-    final widthScale = TableWidthScope.of(context);
-    return Stack(
-      children: [
-        MouseRegion(
-          onEnter: (_) => setState(() => _rowActionVisibility = true),
-          onExit: (_) => setState(() => _rowActionVisibility = false),
-          child: Container(
-            constraints: BoxConstraints(
-              minHeight: context.select((Node n) => n.cellHeight),
-            ),
-            color: context.select(
-              (Node n) =>
-                  widget.colorBuilder?.call(context, n) ??
-                  (n.attributes[TableCellBlockKeys.colBackgroundColor]
-                          as String?)
-                      ?.tryToColor() ??
-                  (n.attributes[TableCellBlockKeys.rowBackgroundColor]
-                          as String?)
-                      ?.tryToColor(),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: editorState.renderer.build(
-                    context,
-                    widget.node.children.first,
-                  ),
-                ),
-              ],
+    return Container(
+      constraints: BoxConstraints(
+        minHeight: context.select((Node n) => n.cellHeight),
+      ),
+      color: context.select(
+        (Node n) =>
+            widget.colorBuilder?.call(context, n) ??
+            (n.attributes[TableCellBlockKeys.colBackgroundColor] as String?)
+                ?.tryToColor() ??
+            (n.attributes[TableCellBlockKeys.rowBackgroundColor] as String?)
+                ?.tryToColor(),
+      ),
+      // 行高由该行内容最多的单元格决定，其余单元格会留出多余高度。
+      // 用 center 让这些单元格的文字在格内垂直居中，而不是贴着上边缘。
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: editorState.renderer.build(
+              context,
+              widget.node.children.first,
             ),
           ),
-        ),
-        TableActionHandler(
-          visible: _rowActionVisibility,
-          node: widget.node.parent!,
-          editorState: editorState,
-          position: widget.node.attributes[TableCellBlockKeys.rowPosition],
-          transform: context.select((Node n) {
-            final int col = n.attributes[TableCellBlockKeys.colPosition];
-            double left = -12;
-            for (var i = 0; i < col; i++) {
-              left -= (getCellNode(n.parent!, i, 0)?.cellWidth ??
-                      TableDefaults.colWidth) *
-                  widthScale;
-              left -= n.parent!.attributes['borderWidth'] ??
-                  TableDefaults.borderWidth;
-            }
-
-            return Matrix4.translationValues(left, 0.0, 0.0);
-          }),
-          alignment: Alignment.centerLeft,
-          height: context.select((Node n) => n.cellHeight),
-          menuBuilder: widget.menuBuilder,
-          dir: TableDirection.row,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

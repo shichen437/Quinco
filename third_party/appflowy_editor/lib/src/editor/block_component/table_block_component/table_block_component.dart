@@ -219,8 +219,8 @@ class _TableBlockComponentWidgetState extends State<TableBlockComponentWidget>
         // 列宽是持久化的固定值（默认 160），与编辑区宽度无关，所以默认表格
         // 不会撑满正文。这里在渲染层按可用宽度计算缩放系数把各列等比撑满；
         // 拖拽列边框仍写回固定列宽，总宽超出可用宽度后交给横向滚动。
-        const scrollPadding = EdgeInsets.only(top: 10, left: 10, bottom: 4);
-        const addColButtonWidth = 28.0;
+        // 左右不留内边距：表格与正文一样从编辑区左边缘起、撑满整个可用宽度。
+        const scrollPadding = EdgeInsets.only(top: 10, bottom: 4);
         // 留 0.01 的余量抵消浮点误差：否则撑满时滚动距离会残留一个极小值，
         // 出现一条「永远还能滚一点」的多余滚动条。
         const fitEpsilon = 0.01;
@@ -232,7 +232,6 @@ class _TableBlockComponentWidgetState extends State<TableBlockComponentWidget>
         var widthScale = 1.0;
         if (constraints.maxWidth.isFinite && contentWidth > 0) {
           final available = constraints.maxWidth -
-              addColButtonWidth -
               bordersWidth -
               scrollPadding.horizontal -
               fitEpsilon;

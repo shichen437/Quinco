@@ -259,6 +259,8 @@ class MessageLookup extends MessageLookupByLibrary {
             "Enter a / to insert a block, or start typing"),
         "strikethrough": MessageLookupByLibrary.simpleMessage("Strikethrough"),
         "table": MessageLookupByLibrary.simpleMessage("Table"),
+        "column": MessageLookupByLibrary.simpleMessage("Column"),
+        "row": MessageLookupByLibrary.simpleMessage("Row"),
         "text": MessageLookupByLibrary.simpleMessage("Text"),
         "textAlignCenter": MessageLookupByLibrary.simpleMessage("Align Center"),
         "textAlignLeft": MessageLookupByLibrary.simpleMessage("Align Left"),

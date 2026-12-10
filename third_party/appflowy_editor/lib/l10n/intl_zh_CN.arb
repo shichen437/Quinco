@@ -140,6 +140,8 @@
   "imageLoadFailed": "无法加载图片",
   "divider": "分割线",
   "table": "表格",
+  "column": "列",
+  "row": "行",
   "colAddBefore": "左侧插入列",
   "rowAddBefore": "上方插入行",
   "colAddAfter": "右侧插入列",

@@ -105,6 +105,8 @@
   "imageLoadFailed": "Could not load the image",
   "divider": "Divider",
   "table": "Table",
+  "column": "Column",
+  "row": "Row",
   "colAddBefore": "Add before",
   "rowAddBefore": "Add before",
   "colAddAfter": "Add after",

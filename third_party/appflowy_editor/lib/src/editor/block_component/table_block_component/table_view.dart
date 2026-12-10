@@ -1,5 +1,4 @@
 import 'package:appflowy_editor/appflowy_editor.dart';
-import 'package:appflowy_editor/src/editor/block_component/table_block_component/table_add_button.dart';
 import 'package:appflowy_editor/src/editor/block_component/table_block_component/table_col.dart';
 import 'package:appflowy_editor/src/editor/block_component/table_block_component/util.dart';
 import 'package:flutter/material.dart';
@@ -40,65 +39,21 @@ class _TableViewState extends State<TableView> {
     final borderRadius = BorderRadius.circular(_borderRadius);
     return TableWidthScope(
       scale: widget.widthScale,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Column(
-            children: [
-              Row(
-                children: [
-                  // 表格网格外框：圆角描边画在底层，与列 / 单元格原有的
-                  // 外边缘线完全重合；子内容裁剪到圆角内，四角即为弧形。
-                  // 用 DecoratedBox 而非 Container：后者会把边框宽度当成
-                  // 内边距垫给子组件（宽高各多出两个边框宽）。
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: borderRadius,
-                      border: Border.all(
-                        color: widget.tableStyle.borderColor,
-                        width: widget.tableNode.config.borderWidth,
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: borderRadius,
-                      child: Row(children: _buildColumns(context)),
-                    ),
-                  ),
-                  TableActionButton(
-                    padding: const EdgeInsets.only(left: 0),
-                    icon: widget.tableStyle.addIcon,
-                    width: 28,
-                    height: widget.tableNode.colsHeight,
-                    onPressed: () {
-                      TableActions.add(
-                        widget.tableNode.node,
-                        widget.tableNode.colsLen,
-                        widget.editorState,
-                        TableDirection.col,
-                      );
-                    },
-                  ),
-                ],
-              ),
-              TableActionButton(
-                padding: const EdgeInsets.only(top: 1, right: 30),
-                icon: widget.tableStyle.addIcon,
-                height: 28,
-                // 与列组同宽：列宽缩放后按钮也要跟着缩放（边框不缩放）。
-                width: widget.tableNode.colsWidth * widget.widthScale +
-                    widget.tableNode.bordersWidth,
-                onPressed: () {
-                  TableActions.add(
-                    widget.tableNode.node,
-                    widget.tableNode.rowsLen,
-                    widget.editorState,
-                    TableDirection.row,
-                  );
-                },
-              ),
-            ],
+      child: DecoratedBox(
+        // 表格网格外框：圆角描边画在底层，与列 / 单元格原有的外边缘线完全
+        // 重合；子内容裁剪到圆角内，四角即为弧形。用 DecoratedBox 而非
+        // Container：后者会把边框宽度当成内边距垫给子组件。
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          border: Border.all(
+            color: widget.tableStyle.borderColor,
+            width: widget.tableNode.config.borderWidth,
           ),
-        ],
+        ),
+        child: ClipRRect(
+          borderRadius: borderRadius,
+          child: Row(children: _buildColumns(context)),
+        ),
       ),
     );
   }

@@ -1,7 +1,8 @@
 import 'package:appflowy_editor/appflowy_editor.dart';
-import 'package:appflowy_editor/src/editor/block_component/table_block_component/table_action_handler.dart';
+import 'package:appflowy_editor/src/editor/block_component/table_block_component/table_action_menu.dart';
 import 'package:appflowy_editor/src/editor/block_component/table_block_component/table_col_border.dart';
 import 'package:appflowy_editor/src/editor/block_component/table_block_component/util.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,8 +33,6 @@ class TableCol extends StatefulWidget {
 }
 
 class _TableColState extends State<TableCol> {
-  bool _colActionVisiblity = false;
-
   Map<String, void Function()> listeners = {};
 
   @override
@@ -55,31 +54,12 @@ class _TableColState extends State<TableCol> {
     children.addAll([
       SizedBox(
         // 列宽属性是固定值，渲染时乘以缩放系数后才能撑满编辑区。
-        width:
-            (context.select(
+        width: (context.select(
                   (Node n) => getCellNode(n, widget.colIdx, 0)?.cellWidth,
                 ) ??
                 TableDefaults.colWidth) *
             widget.widthScale,
-        child: Stack(
-          children: [
-            MouseRegion(
-              onEnter: (_) => setState(() => _colActionVisiblity = true),
-              onExit: (_) => setState(() => _colActionVisiblity = false),
-              child: Column(children: _buildCells(context)),
-            ),
-            TableActionHandler(
-              visible: _colActionVisiblity,
-              node: widget.tableNode.node,
-              editorState: widget.editorState,
-              position: widget.colIdx,
-              transform: Matrix4.translationValues(0.0, -12, 0.0),
-              alignment: Alignment.topCenter,
-              menuBuilder: widget.menuBuilder,
-              dir: TableDirection.col,
-            ),
-          ],
-        ),
+        child: Column(children: _buildCells(context)),
       ),
       TableColBorder(
         resizable: true,
@@ -109,10 +89,7 @@ class _TableColState extends State<TableCol> {
       addListener(node.children.first, i);
 
       cells.addAll([
-        widget.editorState.renderer.build(
-          context,
-          node,
-        ),
+        _buildCell(context, node, i),
         cellBorder,
       ]);
     }
@@ -121,6 +98,31 @@ class _TableColState extends State<TableCol> {
       cellBorder,
       ...cells,
     ];
+  }
+
+  Widget _buildCell(BuildContext context, Node node, int row) {
+    return Listener(
+      // 单元格内部只有文字等真实内容才参与 hit test，空白处不会命中任何子节点。
+      // 这里用 opaque 让 Listener 自身覆盖整个单元格区域，保证右键一定能收到。
+      behavior: HitTestBehavior.opaque,
+      // 用 Listener 而不是 GestureDetector：编辑器外层的 SelectionGestureDetector
+      // 会在手势竞技场中截获右键，导致单元格内的识别器收不到；Listener 只接收
+      // 原始指针事件，不参与竞技场。
+      onPointerDown: (event) {
+        if (event.buttons != kSecondaryButton || !widget.editorState.editable) {
+          return;
+        }
+        showTableCellMenu(
+          context,
+          event.position,
+          widget.tableNode.node,
+          widget.editorState,
+          row,
+          widget.colIdx,
+        );
+      },
+      child: widget.editorState.renderer.build(context, node),
+    );
   }
 
   void addListener(Node node, int row) {

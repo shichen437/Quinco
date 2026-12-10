@@ -8,9 +8,14 @@ run = """
 dart run flutter_launcher_icons
 """
 
+[tasks.rlib]
+run = """
+cd rust && cargo build --release
+"""
+
 [tasks.dev-c]
 description = "Clean, generate FRB bindings, regenerate icons, and run macOS app"
-depends = ["icons"]
+depends = ["icons", "rlib"]
 run = """
 flutter clean
 flutter_rust_bridge_codegen generate
@@ -19,7 +24,7 @@ flutter run -d macos
 
 [tasks.dev-g]
 description = "Generate FRB bindings, regenerate icons, and run macOS app"
-depends = ["icons"]
+depends = ["icons", "rlib"]
 run = """
 flutter_rust_bridge_codegen generate
 flutter run -d macos

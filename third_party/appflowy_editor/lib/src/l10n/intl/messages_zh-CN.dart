@@ -121,6 +121,8 @@ class MessageLookup extends MessageLookupByLibrary {
             MessageLookupByLibrary.simpleMessage("单击 / 以插入内容，或开始输入"),
         "strikethrough": MessageLookupByLibrary.simpleMessage("删除线"),
         "table": MessageLookupByLibrary.simpleMessage("表格"),
+        "column": MessageLookupByLibrary.simpleMessage("列"),
+        "row": MessageLookupByLibrary.simpleMessage("行"),
         "text": MessageLookupByLibrary.simpleMessage("文本"),
         "textAlignCenter": MessageLookupByLibrary.simpleMessage("居中对齐"),
         "textAlignLeft": MessageLookupByLibrary.simpleMessage("靠左对齐"),
