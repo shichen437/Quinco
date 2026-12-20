@@ -30,6 +30,21 @@ class DocumentRepository {
         action: '加载文档分页',
       );
 
+  Future<DocumentPage> filterPage({
+    int? wid,
+    required DocumentFilter filter,
+    required int offset,
+    required int limit,
+  }) => _guard(
+        () => _backend.documentFilterPage(
+          wid: wid,
+          filter: filter,
+          offset: offset,
+          limit: limit,
+        ),
+        action: '筛选文档分页',
+      );
+
   Future<DocumentOverview> overview({int? wid}) => _guard(
         () => _backend.documentOverview(wid: wid),
         action: '加载工作台数据',

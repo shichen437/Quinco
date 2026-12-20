@@ -17,6 +17,12 @@ abstract class QuincoBackend {
     required int offset,
     required int limit,
   });
+  Future<DocumentPage> documentFilterPage({
+    int? wid,
+    required DocumentFilter filter,
+    required int offset,
+    required int limit,
+  });
   Future<DocumentOverview> documentOverview({int? wid});
 
   Future<SpaceCheckupStats> spaceCheckup({int? wid});
@@ -105,6 +111,20 @@ class FrbQuincoBackend implements QuincoBackend {
     required int limit,
   }) =>
       frb.documentListPage(wid: wid, offset: offset, limit: limit);
+
+  @override
+  Future<DocumentPage> documentFilterPage({
+    int? wid,
+    required DocumentFilter filter,
+    required int offset,
+    required int limit,
+  }) =>
+      frb.documentFilterPage(
+        wid: wid,
+        filter: filter,
+        offset: offset,
+        limit: limit,
+      );
 
   @override
   Future<DocumentOverview> documentOverview({int? wid}) =>

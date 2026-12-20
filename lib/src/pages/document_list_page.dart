@@ -27,6 +27,7 @@ class DocumentListPage extends StatefulWidget {
     this.onMoveToTrash,
     this.onEmptyTrash,
     this.showHeader = true,
+    this.reloadToken,
   });
 
   final String title;
@@ -34,6 +35,8 @@ class DocumentListPage extends StatefulWidget {
   final bool showHeader;
 
   final int? wid;
+
+  final Object? reloadToken;
 
   final Future<DocumentPage> Function(int wid, int offset, int limit) loadPage;
 
@@ -79,7 +82,8 @@ class _DocumentListPageState extends State<DocumentListPage> {
   @override
   void didUpdateWidget(covariant DocumentListPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.wid != widget.wid) {
+    if (oldWidget.wid != widget.wid ||
+        oldWidget.reloadToken != widget.reloadToken) {
       _page = 0;
       _load();
     }

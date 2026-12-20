@@ -302,6 +302,74 @@ abstract class AppLocalizations {
 
   String get noMatchDocuments => this['noMatchDocuments'];
 
+  String get filter => this['filter'];
+
+  String get filterReset => this['filterReset'];
+
+  String get filterType => this['filterType'];
+
+  String get filterAll => this['filterAll'];
+
+  String get filterJournal => this['filterJournal'];
+
+  String get filterDocument => this['filterDocument'];
+
+  String get filterAnomaly => this['filterAnomaly'];
+
+  String get filterUntitled => this['filterUntitled'];
+
+  String get filterNoContent => this['filterNoContent'];
+
+  String get filterTitle => this['filterTitle'];
+
+  String get filterTitleHint => this['filterTitleHint'];
+
+  String get filterTag => this['filterTag'];
+
+  String get filterTagHint => this['filterTagHint'];
+
+  String get filterFavorite => this['filterFavorite'];
+
+  String get filterFavorited => this['filterFavorited'];
+
+  String get filterNotFavorited => this['filterNotFavorited'];
+
+  String get filterLock => this['filterLock'];
+
+  String get filterLocked => this['filterLocked'];
+
+  String get filterNotLocked => this['filterNotLocked'];
+
+  String get filterCreated => this['filterCreated'];
+
+  String get filterUpdated => this['filterUpdated'];
+
+  String get filterDateBefore => this['filterDateBefore'];
+
+  String get filterDateAfter => this['filterDateAfter'];
+
+  String get filterDateBetween => this['filterDateBetween'];
+
+  String get filterLast3Days => this['filterLast3Days'];
+
+  String get filterLast7Days => this['filterLast7Days'];
+
+  String get filterLast15Days => this['filterLast15Days'];
+
+  String get filterThisWeek => this['filterThisWeek'];
+
+  String get filterThisMonth => this['filterThisMonth'];
+
+  String get filterThisQuarter => this['filterThisQuarter'];
+
+  String get filterThisYear => this['filterThisYear'];
+
+  String get filterStartDate => this['filterStartDate'];
+
+  String get filterEndDate => this['filterEndDate'];
+
+  String get filterPickDate => this['filterPickDate'];
+
   String get slashGroupBasic => this['slashGroupBasic'];
 
   String get slashGroupList => this['slashGroupList'];

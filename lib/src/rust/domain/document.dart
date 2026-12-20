@@ -88,6 +88,61 @@ class DocumentContent {
           plainText == other.plainText;
 }
 
+class DocumentFilter {
+  final int kind;
+  final int anomaly;
+  final String? titleKeyword;
+  final PlatformInt64? tagId;
+  final int favorite;
+  final int lock;
+  final String? createdAfter;
+  final String? createdBefore;
+  final String? updatedAfter;
+  final String? updatedBefore;
+
+  const DocumentFilter({
+    required this.kind,
+    required this.anomaly,
+    this.titleKeyword,
+    this.tagId,
+    required this.favorite,
+    required this.lock,
+    this.createdAfter,
+    this.createdBefore,
+    this.updatedAfter,
+    this.updatedBefore,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      anomaly.hashCode ^
+      titleKeyword.hashCode ^
+      tagId.hashCode ^
+      favorite.hashCode ^
+      lock.hashCode ^
+      createdAfter.hashCode ^
+      createdBefore.hashCode ^
+      updatedAfter.hashCode ^
+      updatedBefore.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DocumentFilter &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          anomaly == other.anomaly &&
+          titleKeyword == other.titleKeyword &&
+          tagId == other.tagId &&
+          favorite == other.favorite &&
+          lock == other.lock &&
+          createdAfter == other.createdAfter &&
+          createdBefore == other.createdBefore &&
+          updatedAfter == other.updatedAfter &&
+          updatedBefore == other.updatedBefore;
+}
+
 class DocumentOverview {
   final PlatformInt64 total;
   final PlatformInt64 recentTotal;

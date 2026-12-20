@@ -1,10 +1,12 @@
 use std::collections::HashSet;
 
-use rusqlite::{params_from_iter, Connection, MappedRows, OptionalExtension, Row};
+use rusqlite::{params_from_iter, types::Value, Connection, MappedRows, OptionalExtension, Row};
 
 use crate::common::error::AppResult;
 use crate::common::now;
-use crate::domain::document::{Document, DocumentContent, DocumentOverview, DocumentPage};
+use crate::domain::document::{
+    Document, DocumentContent, DocumentFilter, DocumentOverview, DocumentPage,
+};
 use crate::domain::graph::{GraphData, GraphEdge, GraphNode};
 use crate::domain::space_checkup::SpaceCheckupStats;
 use crate::domain::tag::{Tag, TagUsage};
@@ -91,6 +93,126 @@ pub fn list_page(
          LIMIT ?2 OFFSET ?3"
     ))?;
     let rows = stmt.query_map(rusqlite::params![wid, limit, offset], map_row)?;
+    Ok(DocumentPage {
+        items: collect_documents(rows)?,
+        total,
+    })
+}
+
+fn build_document_filter(filter: &DocumentFilter) -> (String, Vec<Value>) {
+    let mut sql = String::new();
+    let mut params: Vec<Value> = Vec::new();
+
+    fn push(sql: &mut String, params: &mut Vec<Value>, condition: &str, value: Value) {
+        let index = params.len() + 2;
+        sql.push_str(" AND ");
+        sql.push_str(&condition.replace("{p}", &index.to_string()));
+        params.push(value);
+    }
+
+    if filter.kind >= 0 {
+        push(
+            &mut sql,
+            &mut params,
+            "d.type = ?{p}",
+            Value::Integer(i64::from(filter.kind)),
+        );
+    }
+    match filter.anomaly {
+        0 => sql.push_str(" AND TRIM(COALESCE(d.title, '')) = ''"),
+        1 => sql.push_str(
+            " AND NOT EXISTS (SELECT 1 FROM note_documents_ext e \
+             WHERE e.doc_id = d.id AND TRIM(COALESCE(e.plain_text, '')) <> '')",
+        ),
+        _ => {}
+    }
+    if let Some(keyword) = filter.title_keyword.as_deref().map(str::trim) {
+        if !keyword.is_empty() {
+            push(
+                &mut sql,
+                &mut params,
+                "d.title LIKE ?{p}",
+                Value::Text(format!("%{keyword}%")),
+            );
+        }
+    }
+    if let Some(tag_id) = filter.tag_id {
+        push(
+            &mut sql,
+            &mut params,
+            "EXISTS (SELECT 1 FROM note_tags_link l \
+             WHERE l.doc_id = d.id AND l.tag_id = ?{p})",
+            Value::Integer(tag_id),
+        );
+    }
+    if filter.favorite >= 0 {
+        push(
+            &mut sql,
+            &mut params,
+            "d.is_favorite = ?{p}",
+            Value::Integer(i64::from(filter.favorite)),
+        );
+    }
+    if filter.lock >= 0 {
+        push(
+            &mut sql,
+            &mut params,
+            "d.is_lock = ?{p}",
+            Value::Integer(i64::from(filter.lock)),
+        );
+    }
+    for (value, condition) in [
+        (&filter.created_after, "d.created_at >= ?{p}"),
+        (&filter.created_before, "d.created_at <= ?{p}"),
+        (&filter.updated_after, "d.updated_at >= ?{p}"),
+        (&filter.updated_before, "d.updated_at <= ?{p}"),
+    ] {
+        if let Some(bound) = value.as_deref() {
+            if !bound.is_empty() {
+                push(
+                    &mut sql,
+                    &mut params,
+                    condition,
+                    Value::Text(bound.to_string()),
+                );
+            }
+        }
+    }
+
+    (sql, params)
+}
+
+pub fn filter_page(
+    conn: &Connection,
+    wid: Option<i64>,
+    filter: &DocumentFilter,
+    offset: i64,
+    limit: i64,
+) -> AppResult<DocumentPage> {
+    let wid = resolve_wid(conn, wid)?;
+    let (clause, mut filter_params) = build_document_filter(filter);
+    let mut params = Vec::with_capacity(filter_params.len() + 3);
+    params.push(Value::Integer(wid));
+    params.append(&mut filter_params);
+    let base = format!("FROM note_documents d WHERE d.wid = ?1 AND d.is_delete = 0{clause}");
+
+    let total: i64 = conn.query_row(
+        &format!("SELECT COUNT(*) {base}"),
+        params_from_iter(params.iter()),
+        |row| row.get(0),
+    )?;
+
+    let limit_index = params.len() + 1;
+    let offset_index = params.len() + 2;
+    params.push(Value::Integer(limit));
+    params.push(Value::Integer(offset));
+
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS_PREFIXED} {base}
+         ORDER BY COALESCE(d.updated_at, d.created_at) DESC, d.id DESC
+         LIMIT ?{limit_index} OFFSET ?{offset_index}"
+    ))?;
+    let rows = stmt.query_map(params_from_iter(params.iter()), map_row)?;
     Ok(DocumentPage {
         items: collect_documents(rows)?,
         total,
@@ -866,5 +988,100 @@ mod tests {
         assert_eq!(stats.orphan_tags, 1);
         assert_eq!(stats.empty_documents, 3);
         assert_eq!(stats.untitled_documents, 1);
+    }
+
+    #[test]
+    fn filter_page_applies_all_dimensions_and_pages() {
+        let mut conn = memory_conn();
+        let wid = crate::repository::workspace::insert(&conn, "筛选空间", true).unwrap();
+
+        let doc = insert(&conn, wid, Some("苹果文档"), None, 0).unwrap();
+        let untitled = insert(&conn, wid, None, None, 0).unwrap();
+        let journal = insert(&conn, wid, Some("2026-12-19"), None, 1).unwrap();
+
+        set_content(&conn, &doc, r#"{"document":{}}"#, Some("正文")).unwrap();
+        set_favorite(&conn, &doc, true).unwrap();
+        set_lock(&conn, &journal, true).unwrap();
+
+        for (id, created, updated) in [
+            (&doc, "2026-12-01 10:00:00", "2026-12-05 10:00:00"),
+            (&untitled, "2026-12-18 09:00:00", "2026-12-18 09:00:00"),
+            (&journal, "2026-12-19 08:00:00", "2026-12-19 08:00:00"),
+        ] {
+            conn.execute(
+                "UPDATE note_documents SET created_at = ?2, updated_at = ?3 WHERE id = ?1",
+                rusqlite::params![id, created, updated],
+            )
+            .unwrap();
+        }
+
+        let tag = crate::domain::tag::create(&mut conn, Some(wid), "标签A", None).unwrap();
+        crate::domain::tag::add_to_document(&mut conn, &doc, "标签A", None).unwrap();
+
+        let page = filter_page(&conn, Some(wid), &DocumentFilter::default(), 0, 50).unwrap();
+        assert_eq!(page.total, 3);
+
+        let mut filter = DocumentFilter::default();
+        filter.kind = KIND_JOURNAL;
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, journal);
+
+        let mut filter = DocumentFilter::default();
+        filter.anomaly = 0;
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, untitled);
+
+        let mut filter = DocumentFilter::default();
+        filter.anomaly = 1;
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 2);
+
+        let mut filter = DocumentFilter::default();
+        filter.title_keyword = Some("  苹果  ".to_string());
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, doc);
+
+        let mut filter = DocumentFilter::default();
+        filter.tag_id = Some(tag.id);
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, doc);
+
+        let mut filter = DocumentFilter::default();
+        filter.favorite = 1;
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, doc);
+
+        let mut filter = DocumentFilter::default();
+        filter.lock = 1;
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, journal);
+
+        let mut filter = DocumentFilter::default();
+        filter.created_after = Some("2026-12-17 00:00:00".to_string());
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 2);
+
+        let mut filter = DocumentFilter::default();
+        filter.created_after = Some("2026-12-01 00:00:00".to_string());
+        filter.created_before = Some("2026-12-18 23:59:59".to_string());
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 2);
+
+        let mut filter = DocumentFilter::default();
+        filter.updated_before = Some("2026-12-06 00:00:00".to_string());
+        let page = filter_page(&conn, Some(wid), &filter, 0, 50).unwrap();
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].id, doc);
+
+        let page = filter_page(&conn, Some(wid), &DocumentFilter::default(), 1, 1).unwrap();
+        assert_eq!(page.total, 3);
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(page.items[0].id, untitled);
     }
 }

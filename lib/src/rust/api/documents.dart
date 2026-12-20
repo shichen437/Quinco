@@ -24,6 +24,18 @@ Future<DocumentPage> documentListPage({
   limit: limit,
 );
 
+Future<DocumentPage> documentFilterPage({
+  PlatformInt64? wid,
+  required DocumentFilter filter,
+  required PlatformInt64 offset,
+  required PlatformInt64 limit,
+}) => RustLib.instance.api.crateApiDocumentsDocumentFilterPage(
+  wid: wid,
+  filter: filter,
+  offset: offset,
+  limit: limit,
+);
+
 Future<DocumentOverview> documentOverview({PlatformInt64? wid}) =>
     RustLib.instance.api.crateApiDocumentsDocumentOverview(wid: wid);
 

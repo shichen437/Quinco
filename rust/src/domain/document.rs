@@ -26,6 +26,37 @@ pub struct DocumentPage {
 }
 
 #[derive(Debug, Clone)]
+pub struct DocumentFilter {
+    pub kind: i32,
+    pub anomaly: i32,
+    pub title_keyword: Option<String>,
+    pub tag_id: Option<i64>,
+    pub favorite: i32,
+    pub lock: i32,
+    pub created_after: Option<String>,
+    pub created_before: Option<String>,
+    pub updated_after: Option<String>,
+    pub updated_before: Option<String>,
+}
+
+impl Default for DocumentFilter {
+    fn default() -> Self {
+        Self {
+            kind: -1,
+            anomaly: -1,
+            favorite: -1,
+            lock: -1,
+            title_keyword: None,
+            tag_id: None,
+            created_after: None,
+            created_before: None,
+            updated_after: None,
+            updated_before: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct DocumentContent {
     pub doc_id: String,
     pub content: Option<String>,

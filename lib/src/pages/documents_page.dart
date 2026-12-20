@@ -7,6 +7,7 @@ import 'package:quinco/src/rust/domain/tag.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
 
+import '../widgets/document_filter_panel.dart';
 import '../widgets/tag_colors.dart';
 import 'document_list_page.dart';
 import 'tag_list_view.dart';
@@ -48,6 +49,11 @@ class DocumentsPage extends StatefulWidget {
 
 class _DocumentsPageState extends State<DocumentsPage> {
   int _tabIndex = 0;
+
+  DocumentFilterDraft _draft = DocumentFilterDraft();
+  int _filterRevision = 0;
+  bool _filterExpanded = false;
+  int _filterResetToken = 0;
 
   @override
   void initState() {
@@ -115,20 +121,36 @@ class _DocumentsPageState extends State<DocumentsPage> {
         limit: limit,
       );
 
+  void _applyDraft(DocumentFilterDraft draft) {
+    setState(() {
+      _draft = draft;
+      _filterRevision += 1;
+    });
+  }
+
   Future<DocumentPage> _loadDocuments(int wid, int offset, int limit) async {
     final tag = _selectedTag;
-    if (tag == null) {
-      return (widget.loadDocuments ?? _defaultLoadDocuments)(
-        wid,
-        offset,
-        limit,
-      );
+    if (!_draft.isActive) {
+      if (tag == null) {
+        return (widget.loadDocuments ?? _defaultLoadDocuments)(
+          wid,
+          offset,
+          limit,
+        );
+      }
+      final docs = await _fetchTagDocuments(tag);
+      final total = docs.length;
+      final start = offset.clamp(0, total).toInt();
+      final end = (start + limit).clamp(0, total).toInt();
+      return DocumentPage(items: docs.sublist(start, end), total: total);
     }
-    final docs = await _fetchTagDocuments(tag);
-    final total = docs.length;
-    final start = offset.clamp(0, total).toInt();
-    final end = (start + limit).clamp(0, total).toInt();
-    return DocumentPage(items: docs.sublist(start, end), total: total);
+    final filter = _draft.toFilter(tagId: _draft.tag?.id ?? tag?.id);
+    return Repositories.frb.document.filterPage(
+      wid: wid,
+      filter: filter,
+      offset: offset,
+      limit: limit,
+    );
   }
 
   @override
@@ -156,6 +178,19 @@ class _DocumentsPageState extends State<DocumentsPage> {
           ),
         ),
         _buildBreadcrumb(),
+        if (_tabIndex == 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(32, 4, 32, 4),
+            child: DocumentFilterPanel(
+              wid: widget.wid,
+              loadTags: widget.loadTags,
+              initialValue: _draft,
+              refreshKey: widget.wid,
+              expanded: _filterExpanded,
+              resetToken: _filterResetToken,
+              onChanged: _applyDraft,
+            ),
+          ),
         Expanded(
           child: IndexedStack(
             index: _tabIndex,
@@ -165,8 +200,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 title: l10n.allDocuments,
                 wid: widget.wid,
                 showHeader: false,
-                emptyText:
-                    _selectedTag == null ? null : l10n.noDocumentsInTag,
+                emptyText: _draft.isActive
+                    ? l10n.noMatchDocuments
+                    : (_selectedTag == null ? null : l10n.noDocumentsInTag),
+                reloadToken: _filterRevision,
                 loadPage: _loadDocuments,
                 onOpen: widget.onOpenDocument,
                 onToggleFavorite: (document) =>
@@ -218,7 +255,77 @@ class _DocumentsPageState extends State<DocumentsPage> {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(32, 8, 16, 4),
-      child: Row(children: crumbs),
+      child: Row(
+        children: [
+          ...crumbs,
+          if (_tabIndex == 0) ...[
+            const SizedBox(width: 4),
+            _FilterToggle(
+              expanded: _filterExpanded,
+              onTap: () =>
+                  setState(() => _filterExpanded = !_filterExpanded),
+            ),
+            if (_filterExpanded) ...[
+              const SizedBox(width: 4),
+              Button.ghost(
+                onPressed:
+                    _draft.isActive ? () => setState(() => _filterResetToken += 1) : null,
+                style: const ButtonStyle.ghost(size: ButtonSize.small),
+                child: Text(l10n.filterReset),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterToggle extends StatelessWidget {
+  const _FilterToggle({required this.expanded, required this.onTap});
+
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Clickable(
+      onPressed: onTap,
+      enableFeedback: false,
+      decoration: WidgetStateProperty.resolveWith<Decoration?>((states) {
+        if (states.contains(WidgetState.hovered)) {
+          return BoxDecoration(
+            color: theme.colorScheme.accent,
+            borderRadius: BorderRadius.circular(theme.radiusSm),
+          );
+        }
+        return null;
+      }),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              expanded
+                  ? LucideIcons.chevron_down
+                  : LucideIcons.chevron_right,
+              size: 12,
+              color: theme.colorScheme.mutedForeground,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              l10n.filter,
+              style: TextStyle(
+                fontSize: 12,
+                color: theme.colorScheme.mutedForeground,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
