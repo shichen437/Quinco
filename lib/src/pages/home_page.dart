@@ -18,6 +18,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart'
 
 import '../services/navigation_store.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/document_filter_panel.dart';
 import '../widgets/document_history_panel.dart';
 import '../widgets/error_toast.dart';
 import '../widgets/search_panel.dart';
@@ -81,6 +82,9 @@ class _HomePageState extends State<HomePage> {
 
   Tag? _selectedSidebarTag;
 
+  DocumentFilterDraft? _documentsFilter;
+  int _documentsToken = 0;
+
   int? _lastWorkspaceId;
 
   final ValueNotifier<int> _searchCloseSignal = ValueNotifier<int>(0);
@@ -125,7 +129,7 @@ class _HomePageState extends State<HomePage> {
       case AppShortcutId.workbench:
         _navigateTo(const NavEntry(destination: NavDestination.home));
       case AppShortcutId.allDocuments:
-        _navigateTo(const NavEntry(destination: NavDestination.documents));
+        _showDocuments(null);
       case AppShortcutId.newDocument:
         _createDocument();
       case AppShortcutId.searchPanel:
@@ -161,6 +165,7 @@ class _HomePageState extends State<HomePage> {
       if (doc != null && doc.wid != wid) {
         _editorDocument = null;
       }
+      _documentsFilter = null;
       _resetHistory();
     });
   }
@@ -325,10 +330,23 @@ class _HomePageState extends State<HomePage> {
       _toggleSettings();
       return;
     }
+    if (destination == NavDestination.documents) {
+      _showDocuments(null);
+      return;
+    }
     _navigateTo(NavEntry(destination: destination));
   }
 
+  void _showDocuments(DocumentFilterDraft? filter) {
+    setState(() {
+      _documentsFilter = filter;
+      _documentsToken += 1;
+    });
+    _navigateTo(const NavEntry(destination: NavDestination.documents));
+  }
+
   void _openSidebarTag(Tag tag) {
+    setState(() => _documentsFilter = null);
     _navigateTo(
       NavEntry(destination: NavDestination.documents, tagId: tag.id),
       tag: tag,
@@ -451,6 +469,9 @@ class _HomePageState extends State<HomePage> {
 
   void _navigateTo(NavEntry entry, {Tag? tag, Document? doc}) {
     setState(() {
+      if (entry.destination != NavDestination.documents) {
+        _documentsFilter = null;
+      }
       _destination = entry.destination;
       _editorDocument = doc;
       if (doc == null && entry.destination == NavDestination.documents) {
@@ -493,6 +514,9 @@ class _HomePageState extends State<HomePage> {
     }
     if (!mounted || _history.index != baseIndex) return;
     setState(() {
+      if (target.destination != NavDestination.documents) {
+        _documentsFilter = null;
+      }
       _destination = target.destination;
       _editorDocument = doc;
       if (doc == null && target.destination == NavDestination.documents) {
@@ -574,6 +598,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     setState(() {
+      _documentsFilter = null;
       _destination = destination;
       _editorDocument = doc;
       if (doc == null && destination == NavDestination.documents) {
@@ -596,6 +621,7 @@ class _HomePageState extends State<HomePage> {
   void _handleRestored() {
     if (!mounted) return;
     setState(() {
+      _documentsFilter = null;
       _destination = NavDestination.home;
       _editorDocument = null;
       _selectedSidebarTag = null;
@@ -643,8 +669,8 @@ class _HomePageState extends State<HomePage> {
           wid: wid,
           onOpenDocument: _openDocument,
           onSelectTag: _openMainTag,
-          onShowAllDocuments: () =>
-              _navigateTo(const NavEntry(destination: NavDestination.documents)),
+          onShowAllDocuments: () => _showDocuments(null),
+          onShowFilteredDocuments: _showDocuments,
           onShowTrash: () =>
               _navigateTo(const NavEntry(destination: NavDestination.trash)),
         );
@@ -656,10 +682,13 @@ class _HomePageState extends State<HomePage> {
             ? selectedTag
             : null;
         return DocumentsPage(
-          key: ValueKey('documents:${effectiveTag?.id ?? "all"}'),
+          key: ValueKey(
+            'documents:${effectiveTag?.id ?? "all"}:$_documentsToken',
+          ),
           wid: _controller.currentWorkspaceId,
           onOpenDocument: _openDocument,
           initialSelectedTag: effectiveTag,
+          initialFilter: _documentsFilter,
           loadTags: widget.loadTags,
         );
       case NavDestination.trash:

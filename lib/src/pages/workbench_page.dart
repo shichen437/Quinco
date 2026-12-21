@@ -10,6 +10,7 @@ import 'package:quinco/src/utils/formatters.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
     hide Column, Expanded, Flexible, LucideIcons, Positioned, Row, Stack;
 
+import '../widgets/document_filter_panel.dart';
 import '../widgets/tag_colors.dart';
 
 class WorkbenchPage extends StatefulWidget {
@@ -19,6 +20,7 @@ class WorkbenchPage extends StatefulWidget {
     required this.onOpenDocument,
     required this.onSelectTag,
     this.onShowAllDocuments,
+    this.onShowFilteredDocuments,
     this.onShowTrash,
     this.loadOverview,
     this.loadCheckup,
@@ -31,6 +33,8 @@ class WorkbenchPage extends StatefulWidget {
   final ValueChanged<TagUsage> onSelectTag;
 
   final VoidCallback? onShowAllDocuments;
+
+  final ValueChanged<DocumentFilterDraft>? onShowFilteredDocuments;
 
   final VoidCallback? onShowTrash;
 
@@ -111,6 +115,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   Future<SpaceCheckupStats> _defaultLoadCheckup(int? wid) =>
       Repositories.frb.document.spaceCheckup(wid: wid);
 
+  void _showFiltered(DocumentFilterDraft filter) =>
+      widget.onShowFilteredDocuments?.call(filter);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -189,12 +196,21 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                       icon: LucideIcons.calendar_plus,
                       label: l10n.newIn7Days,
                       value: overview.recentTotal,
+                      onTap: () => _showFiltered(
+                        DocumentFilterDraft(
+                          created: const DateRangeSelection(
+                            kind: DateRangeKind.last7Days,
+                          ),
+                        ),
+                      ),
                     ),
                     _StatCard(
                       width: statWidth,
                       icon: LucideIcons.star,
                       label: l10n.favorites,
                       value: overview.favoriteTotal,
+                      onTap: () =>
+                          _showFiltered(DocumentFilterDraft(favorite: 1)),
                     ),
                     _StatCard(
                       width: statWidth,
@@ -231,11 +247,15 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                       icon: LucideIcons.file_minus,
                       label: l10n.emptyDocuments,
                       value: _checkup?.emptyDocuments.toInt() ?? 0,
+                      onTap: () =>
+                          _showFiltered(DocumentFilterDraft(anomaly: 1)),
                     ),
                     _CheckupItemData(
                       icon: LucideIcons.file_pen,
                       label: l10n.untitledDocuments,
                       value: _checkup?.untitledDocuments.toInt() ?? 0,
+                      onTap: () =>
+                          _showFiltered(DocumentFilterDraft(anomaly: 0)),
                     ),
                   ],
                 ),
@@ -586,11 +606,13 @@ class _CheckupItemData {
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final int value;
+  final VoidCallback? onTap;
 }
 
 class _SpaceCheckupCard extends StatelessWidget {
@@ -665,6 +687,7 @@ class _SpaceCheckupCard extends StatelessWidget {
                         label: items[i + j].label,
                         value: items[i + j].value,
                         valueColor: _checkupValueColor(items[i + j].value),
+                        onTap: items[i + j].onTap,
                       )
                     : const SizedBox(),
               ),
@@ -744,43 +767,52 @@ class _CheckupItem extends StatelessWidget {
     required this.label,
     required this.value,
     this.valueColor,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final int value;
   final Color? valueColor;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: theme.colorScheme.mutedForeground),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                color: theme.colorScheme.mutedForeground,
+    return MouseRegion(
+      cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: theme.colorScheme.mutedForeground),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.mutedForeground,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Text(
-            '$value',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: valueColor,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

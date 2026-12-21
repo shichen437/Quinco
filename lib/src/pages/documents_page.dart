@@ -23,6 +23,7 @@ class DocumentsPage extends StatefulWidget {
     this.updateTag,
     this.deleteTag,
     this.initialSelectedTag,
+    this.initialFilter,
     this.onSelectTag,
   });
 
@@ -41,6 +42,8 @@ class DocumentsPage extends StatefulWidget {
 
   final Tag? initialSelectedTag;
 
+  final DocumentFilterDraft? initialFilter;
+
   final ValueChanged<Tag>? onSelectTag;
 
   @override
@@ -50,7 +53,7 @@ class DocumentsPage extends StatefulWidget {
 class _DocumentsPageState extends State<DocumentsPage> {
   int _tabIndex = 0;
 
-  DocumentFilterDraft _draft = DocumentFilterDraft();
+  late DocumentFilterDraft _draft;
   int _filterRevision = 0;
   bool _filterExpanded = false;
   int _filterResetToken = 0;
@@ -59,6 +62,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
   void initState() {
     super.initState();
     _selectedTag = widget.initialSelectedTag;
+    _draft = widget.initialFilter ?? DocumentFilterDraft();
+    _filterExpanded = _draft.isActive;
   }
 
   Tag? _selectedTag;
